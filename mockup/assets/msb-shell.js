@@ -8,13 +8,19 @@
     { id: 'billing', href: 'billing.html', label: 'Billing & Sales', sub: 'ออกบิล / ใบกำกับภาษี', icon: 'file-spreadsheet', badge: 'Core' },
     { id: 'stock', href: 'stock-product.html', label: 'Stock Product', sub: 'คลังสินค้า (แพ็ค / Lot)', icon: 'package' },
     { id: 'customer', href: 'customer-contact.html', label: 'Customer & Contact', sub: 'ข้อมูลลูกค้าและผู้ติดต่อ', icon: 'users' },
-    { id: 'compare', href: 'compare-report.html', label: 'Compare Report', sub: 'รายงานเปรียบเทียบ YoY', icon: 'bar-chart-3' }
+    { id: 'compare', href: 'compare-report.html', label: 'Compare Report', sub: 'รายงานเปรียบเทียบ YoY', icon: 'bar-chart-3' },
+    { id: 'admin', href: 'admin-system.html', label: 'System & Admin', sub: 'ผู้ใช้ • Audit Log • Backup', icon: 'shield-check', badge: 'Admin' }
   ];
 
+  let currentPageId = 'overview';
+
   function renderShell(activePageId, pageTitle, pageSubtitle) {
+    currentPageId = activePageId;
     const state = MSBStore.loadState();
     const lowStockCount = state.products.filter((p) => p.stockPacks <= p.reorderPacks).length;
-    const role = state.currentUser || MSBStore.ROLES.admin;
+    const role = MSBStore.getCurrentRole();
+
+    const visibleNavItems = NAV_ITEMS.filter((item) => MSBStore.canAccessPage(item.id, role));
 
     const sidebarHTML = `
       <div id="msb-mobile-backdrop" onclick="MSBShell.toggleSidebar(false)" class="fixed inset-0 bg-navy-950/60 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
@@ -42,16 +48,22 @@
             <div class="text-xs font-semibold text-white mt-0.5 truncate">บจก. เจริญทรัพย์มั่งคั่ง</div>
             <div class="text-[11px] text-steel-300 mt-0.5 flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span>ภูเก็ต • Cloud ERP Active</span>
+              <span class="truncate">${role.label} • ${role.thaiLabel}</span>
             </div>
           </div>
         </div>
 
-        <!-- Navigation Links -->
+        <!-- Navigation Links (Filtered by Role RBAC) -->
         <nav class="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-          <div class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-steel-400">Main Modules</div>
-          ${NAV_ITEMS.map((item) => {
+          <div class="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-steel-400">เมนูตามสิทธิ์ (${visibleNavItems.length})</div>
+          ${visibleNavItems.map((item) => {
             const isActive = item.id === activePageId;
+            const customSub =
+              item.id === 'billing' && role.billingSub
+                ? role.billingSub
+                : item.id === 'stock' && role.stockSub
+                ? role.stockSub
+                : item.sub;
             const alertPill =
               item.id === 'stock' && lowStockCount > 0
                 ? `<span class="ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">${lowStockCount}</span>`
@@ -63,7 +75,7 @@
                 <i data-lucide="${item.icon}" class="w-[18px] h-[18px] shrink-0 ${isActive ? 'text-steel-200' : 'text-steel-400 group-hover:text-steel-200'}"></i>
                 <div class="min-w-0 flex-1">
                   <div class="text-[13px] font-semibold leading-tight truncate">${item.label}</div>
-                  <div class="text-[11px] ${isActive ? 'text-steel-200/85' : 'text-steel-400'} truncate">${item.sub}</div>
+                  <div class="text-[11px] ${isActive ? 'text-steel-200/85' : 'text-steel-400'} truncate">${customSub}</div>
                 </div>
                 ${alertPill}
               </a>
@@ -97,13 +109,34 @@
                 .map((r) => `<option value="${r.id}" ${r.id === role.id ? 'selected' : ''}>Role: ${r.label}</option>`)
                 .join('')}
             </select>
-            <button onclick="MSBShell.confirmReset()" title="รีเซ็ตข้อมูลเดโมเป็นค่าเริ่มต้น" class="p-1.5 rounded-lg bg-navy-800 border border-white/15 text-steel-300 hover:text-white hover:border-steel-400 transition">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            </button>
+            ${
+              role.canManageSystem
+                ? `<button onclick="MSBShell.confirmReset()" title="รีเซ็ตข้อมูลเดโมเป็นค่าเริ่มต้น (Admin)" class="p-1.5 rounded-lg bg-navy-800 border border-white/15 text-steel-300 hover:text-white hover:border-steel-400 transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  </button>`
+                : ''
+            }
           </div>
         </div>
       </aside>
     `;
+
+    const topbarActionHtml =
+      activePageId !== 'billing'
+        ? `<a href="billing.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-steel-300"></i>
+            <span class="hidden sm:inline">${role.ctaLabel || 'สร้างบิลใหม่'}</span>
+            <span class="sm:hidden">ออกบิล</span>
+          </a>`
+        : MSBStore.canAccessPage('stock', role)
+        ? `<a href="stock-product.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-steel-200 bg-steel-50 hover:bg-steel-100 text-navy-900 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="package-search" class="w-4 h-4 text-steel-600"></i>
+            <span class="hidden sm:inline">เช็คสต็อกคลัง</span>
+          </a>`
+        : `<a href="compare-report.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-steel-200 bg-steel-50 hover:bg-steel-100 text-navy-900 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-steel-600"></i>
+            <span class="hidden sm:inline">รายงานยอดขาย</span>
+          </a>`;
 
     const topbarHTML = `
       <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#DCE6F0] px-4 sm:px-6 lg:px-8 py-3.5">
@@ -128,18 +161,7 @@
               <i data-lucide="calendar" class="w-3.5 h-3.5 text-steel-600"></i>
               <span class="font-medium">29 พ.ย. 2569</span>
             </div>
-            ${
-              activePageId !== 'billing'
-                ? `<a href="billing.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-                    <i data-lucide="plus-circle" class="w-4 h-4 text-steel-300"></i>
-                    <span class="hidden sm:inline">สร้างบิลใหม่</span>
-                    <span class="sm:hidden">ออกบิล</span>
-                  </a>`
-                : `<a href="stock-product.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-steel-200 bg-steel-50 hover:bg-steel-100 text-navy-900 text-xs sm:text-sm font-semibold transition">
-                    <i data-lucide="package-search" class="w-4 h-4 text-steel-600"></i>
-                    <span class="hidden sm:inline">เช็คสต็อกคลัง</span>
-                  </a>`
-            }
+            ${topbarActionHtml}
           </div>
         </div>
       </header>
@@ -163,6 +185,41 @@
     }
   }
 
+  /**
+   * Guard restricted pages based on active role RBAC
+   */
+  function guardPage(pageId) {
+    const role = MSBStore.getCurrentRole();
+    if (MSBStore.canAccessPage(pageId, role)) return true;
+
+    const mainEl = document.querySelector('main');
+    if (mainEl) {
+      mainEl.innerHTML = `
+        <section class="msb-card max-w-xl mx-auto my-12 p-8 text-center">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mb-4">
+            <i data-lucide="shield-alert" class="w-7 h-7"></i>
+          </div>
+          <span class="inline-flex px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">Access Restricted • RBAC</span>
+          <h2 class="text-xl font-bold text-navy-900 mt-3">ไม่มีสิทธิ์เข้าถึงหน้านี้</h2>
+          <p class="text-sm text-slate-500 mt-2 leading-relaxed">
+            บัญชีปัจจุบันของคุณคือ <strong class="text-navy-900">${role.label} (${role.thaiLabel})</strong><br />
+            สิทธิ์ที่ได้รับ: <span class="text-steel-700 font-medium">${role.permissions}</span>
+          </p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            <a href="overview.html" class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold transition">
+              กลับหน้า Overview
+            </a>
+            <a href="login.html" class="px-4 py-2.5 rounded-xl border border-steel-200 bg-steel-50 hover:bg-steel-100 text-navy-900 text-sm font-semibold transition">
+              สลับบัญชีผู้ใช้งาน
+            </a>
+          </div>
+        </section>
+      `;
+      if (window.lucide) window.lucide.createIcons();
+    }
+    return false;
+  }
+
   function toggleSidebar(open) {
     const sb = document.getElementById('msb-sidebar');
     const bd = document.getElementById('msb-mobile-backdrop');
@@ -177,12 +234,22 @@
   }
 
   function switchRole(roleId) {
-    const r = MSBStore.setRole(roleId);
+    const r = MSBStore.setRole(roleId, 'switch');
     showToast(`สลับสิทธิ์ผู้ใช้งานเป็น ${r.label} (${r.user})`, 'info');
-    setTimeout(() => window.location.reload(), 450);
+    setTimeout(() => {
+      if (!MSBStore.canAccessPage(currentPageId, r)) {
+        window.location.href = 'overview.html';
+      } else {
+        window.location.reload();
+      }
+    }, 400);
   }
 
   function confirmReset() {
+    if (!MSBStore.hasPermission('canManageSystem')) {
+      showToast('เฉพาะ Admin เท่านั้นที่สามารถรีเซ็ตระบบได้', 'error');
+      return;
+    }
     if (confirm('รีเซ็ตข้อมูลเดโม (สต็อกสินค้า, ลูกค้า, ประวัติบิล) กลับสู่ค่าเริ่มต้นหรือไม่?')) {
       MSBStore.resetState();
       showToast('รีเซ็ตข้อมูลเดโมเรียบร้อยแล้ว', 'success');
@@ -424,6 +491,7 @@
 
   global.MSBShell = {
     renderShell,
+    guardPage,
     toggleSidebar,
     switchRole,
     confirmReset,

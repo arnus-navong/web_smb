@@ -26,7 +26,18 @@
       thaiLabel: 'ผู้ดูแลระบบ',
       user: 'คุณธนพล เจริญทรัพย์',
       email: 'admin@mungkang.co.th',
-      permissions: 'จัดการระบบทั้งหมด • สต็อก • บิลทุกประเภท • รายงาน • Audit Log'
+      permissions: 'จัดการระบบทั้งหมด • ผู้ใช้และสิทธิ์ • Audit Log • Backup',
+      allowedPages: ['overview', 'billing', 'stock', 'customer', 'compare', 'admin'],
+      allowedDocTypes: ['TAX_INVOICE', 'QUOTATION', 'DELIVERY_NOTE', 'INVOICE'],
+      canEditStock: true,
+      canReceiveStock: true,
+      canEditCustomer: true,
+      canViewSalesReport: true,
+      canCheckVat: true,
+      canManageSystem: true,
+      billingSub: 'ออกบิล / เอกสารทุกประเภท',
+      stockSub: 'คลังสินค้า (แพ็ค / Lot)',
+      ctaLabel: 'สร้างบิลใหม่'
     },
     sale: {
       id: 'sale',
@@ -34,7 +45,18 @@
       thaiLabel: 'ฝ่ายขายและการตลาด',
       user: 'คุณศิริพร วงศ์สวัสดิ์',
       email: 'sale@mungkang.co.th',
-      permissions: 'เช็คสต็อก • ออกใบเสนอราคา • จัดการลูกค้า • ดูรายงานยอดขาย'
+      permissions: 'เช็คสต็อก • ออกใบเสนอราคา • ดูรายงานยอดขาย',
+      allowedPages: ['overview', 'billing', 'stock', 'customer', 'compare'],
+      allowedDocTypes: ['QUOTATION'],
+      canEditStock: false,
+      canReceiveStock: false,
+      canEditCustomer: true,
+      canViewSalesReport: true,
+      canCheckVat: false,
+      canManageSystem: false,
+      billingSub: 'ออกใบเสนอราคา (QT)',
+      stockSub: 'เช็คสต็อก (ดูอย่างเดียว)',
+      ctaLabel: 'ออกใบเสนอราคา'
     },
     store: {
       id: 'store',
@@ -42,7 +64,18 @@
       thaiLabel: 'ฝ่ายคลังสินค้า',
       user: 'คุณสมชาย ภูเก็ตเจริญ',
       email: 'store@mungkang.co.th',
-      permissions: 'รับสินค้าเข้าคลัง • ระบุล็อต (Lot) • แจ้งเตือนใกล้หมด • ออกใบส่งสินค้า'
+      permissions: 'รับสินค้าเข้าสต็อก • ระบุล็อต • แจ้งเตือนของใกล้หมด • ออกใบส่งสินค้า',
+      allowedPages: ['overview', 'billing', 'stock', 'customer'],
+      allowedDocTypes: ['DELIVERY_NOTE'],
+      canEditStock: true,
+      canReceiveStock: true,
+      canEditCustomer: false,
+      canViewSalesReport: false,
+      canCheckVat: false,
+      canManageSystem: false,
+      billingSub: 'ออกใบส่งสินค้า (DO)',
+      stockSub: 'รับเข้า / Lot / ของใกล้หมด',
+      ctaLabel: 'ออกใบส่งสินค้า'
     },
     accounting: {
       id: 'accounting',
@@ -50,7 +83,18 @@
       thaiLabel: 'ฝ่ายบัญชีและการเงิน',
       user: 'คุณพิมพ์ชนก รัตนากูล',
       email: 'account@mungkang.co.th',
-      permissions: 'ออกใบกำกับภาษี/ใบแจ้งหนี้ • ตรวจสอบ VAT • ดูรายงานเปรียบเทียบยอดขาย'
+      permissions: 'ออกใบเสร็จ/ใบกำกับภาษี • ตรวจสอบ VAT • รายงานยอดขาย',
+      allowedPages: ['overview', 'billing', 'customer', 'compare'],
+      allowedDocTypes: ['TAX_INVOICE', 'INVOICE'],
+      canEditStock: false,
+      canReceiveStock: false,
+      canEditCustomer: true,
+      canViewSalesReport: true,
+      canCheckVat: true,
+      canManageSystem: false,
+      billingSub: 'ใบเสร็จ / ใบกำกับภาษี / VAT',
+      stockSub: '',
+      ctaLabel: 'ออกใบกำกับภาษี'
     }
   };
 
@@ -494,8 +538,38 @@
         { month: 'ต.ค.', mNum: 10, y2025: 458000, y2026: 534000, packs2025: 912, packs2026: 1055 },
         { month: 'พ.ย.', mNum: 11, y2025: 482000, y2026: 568400, packs2025: 960, packs2026: 1124 },
         { month: 'ธ.ค.', mNum: 12, y2025: 515000, y2026: 612000, packs2025: 1020, packs2026: 1210 }
+      ],
+      users: [
+        { id: 'U001', name: 'คุณธนพล เจริญทรัพย์', email: 'admin@mungkang.co.th', roleId: 'admin', department: 'ผู้บริหาร / IT', status: 'Active', lastLogin: '2026-11-29 09:05' },
+        { id: 'U002', name: 'คุณศิริพร วงศ์สวัสดิ์', email: 'sale@mungkang.co.th', roleId: 'sale', department: 'ฝ่ายขายและการตลาด', status: 'Active', lastLogin: '2026-11-29 09:18' },
+        { id: 'U003', name: 'คุณสมชาย ภูเก็ตเจริญ', email: 'store@mungkang.co.th', roleId: 'store', department: 'ฝ่ายคลังสินค้า', status: 'Active', lastLogin: '2026-11-29 08:42' },
+        { id: 'U004', name: 'คุณพิมพ์ชนก รัตนากูล', email: 'account@mungkang.co.th', roleId: 'accounting', department: 'ฝ่ายบัญชีและการเงิน', status: 'Active', lastLogin: '2026-11-29 09:30' }
+      ],
+      auditLogs: [
+        { id: 'AL001', timestamp: '2026-11-29 10:15', actor: 'คุณพิมพ์ชนก รัตนากูล', role: 'Accounting', module: 'Billing', action: 'CREATE_BILL', detail: 'ออกใบกำกับภาษี IV-202611-014 (฿17,976.00) และตัดสต็อก 35 แพ็ค', level: 'info' },
+        { id: 'AL002', timestamp: '2026-11-28 15:40', actor: 'คุณสมชาย ภูเก็ตเจริญ', role: 'Store', module: 'Billing', action: 'CREATE_DO', detail: 'ออกใบส่งสินค้า DO-202611-021 (40 แพ็ค) ตัดสต็อกเรียบร้อย', level: 'info' },
+        { id: 'AL003', timestamp: '2026-11-28 09:00', actor: 'คุณสมชาย ภูเก็ตเจริญ', role: 'Store', module: 'Stock', action: 'RECEIVE_STOCK', detail: 'รับสินค้าเข้าคลัง STN-PPR-002 +60 แพ็ค (LOT-202611-B2)', level: 'success' },
+        { id: 'AL004', timestamp: '2026-11-27 14:12', actor: 'คุณศิริพร วงศ์สวัสดิ์', role: 'Sale Marketing', module: 'Billing', action: 'CREATE_QT', detail: 'ออกใบเสนอราคา QT-202611-019 (฿11,235.00)', level: 'info' },
+        { id: 'AL005', timestamp: '2026-11-27 08:30', actor: 'คุณธนพล เจริญทรัพย์', role: 'Admin', module: 'Backup', action: 'SYSTEM_BACKUP', detail: 'สำรองฐานข้อมูลระบบอัตโนมัติ (msb-backup-20261127.json)', level: 'success' }
+      ],
+      backups: [
+        { id: 'BK001', filename: 'msb-backup-20261127-0830.json', createdAt: '2026-11-27 08:30', createdBy: 'คุณธนพล เจริญทรัพย์', sizeKb: 42.6, type: 'Auto Daily', note: 'สำรองข้อมูลประจำวันก่อนปิดงวดเดือน พ.ย.' },
+        { id: 'BK002', filename: 'msb-backup-20261120-1800.json', createdAt: '2026-11-20 18:00', createdBy: 'คุณธนพล เจริญทรัพย์', sizeKb: 39.8, type: 'Manual', note: 'สำรองข้อมูลก่อนปรับราคาสินค้าประจำไตรมาส' }
       ]
     };
+  }
+
+  function hydrateState(parsed) {
+    const def = getDefaultState();
+    const state = { ...def, ...parsed };
+    const roleId = parsed && parsed.currentUser && parsed.currentUser.id && ROLES[parsed.currentUser.id]
+      ? parsed.currentUser.id
+      : 'admin';
+    state.currentUser = ROLES[roleId];
+    if (!Array.isArray(state.users)) state.users = def.users;
+    if (!Array.isArray(state.auditLogs)) state.auditLogs = def.auditLogs;
+    if (!Array.isArray(state.backups)) state.backups = def.backups;
+    return state;
   }
 
   function loadState() {
@@ -506,10 +580,56 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
         return def;
       }
-      return JSON.parse(raw);
+      return hydrateState(JSON.parse(raw));
     } catch (e) {
       return getDefaultState();
     }
+  }
+
+  function getCurrentRole() {
+    return loadState().currentUser || ROLES.admin;
+  }
+
+  function canAccessPage(pageId, roleObj) {
+    const r = roleObj || getCurrentRole();
+    return Array.isArray(r.allowedPages) && r.allowedPages.includes(pageId);
+  }
+
+  function canUseDocType(docType, roleObj) {
+    const r = roleObj || getCurrentRole();
+    return Array.isArray(r.allowedDocTypes) && r.allowedDocTypes.includes(docType);
+  }
+
+  function hasPermission(permKey, roleObj) {
+    const r = roleObj || getCurrentRole();
+    return Boolean(r[permKey]);
+  }
+
+  function formatNowStamp() {
+    const nowTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    return `2026-11-29 ${nowTime}`;
+  }
+
+  function appendAudit(state, action, moduleName, detail, level = 'info') {
+    const role = state.currentUser || ROLES.admin;
+    if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
+    state.auditLogs.unshift({
+      id: 'AL' + Date.now() + Math.floor(Math.random() * 99),
+      timestamp: formatNowStamp(),
+      actor: role.user,
+      role: role.label,
+      module: moduleName,
+      action,
+      detail,
+      level
+    });
+    if (state.auditLogs.length > 100) state.auditLogs = state.auditLogs.slice(0, 100);
+  }
+
+  function addAuditLog(action, moduleName, detail, level = 'info') {
+    const state = loadState();
+    appendAudit(state, action, moduleName, detail, level);
+    saveState(state);
   }
 
   function saveState(state) {
@@ -571,7 +691,15 @@
    */
   function createBill(payload) {
     const state = loadState();
+    const role = state.currentUser || ROLES.admin;
     const docMeta = DOC_TYPES[payload.docType] || DOC_TYPES.TAX_INVOICE;
+
+    if (!canUseDocType(payload.docType, role)) {
+      appendAudit(state, 'DENIED_BILL', 'Billing', `ปฏิเสธการออกเอกสาร ${docMeta.shortName} โดยสิทธิ์ ${role.label}`, 'warning');
+      saveState(state);
+      return { ok: false, error: `สิทธิ์ ${role.label} ไม่มีสิทธิ์ออกเอกสารประเภท "${docMeta.shortName}"` };
+    }
+
     const shouldDeduct = payload.deductStock !== undefined ? payload.deductStock : docMeta.deductsStock;
 
     // Validate stock availability first if deducting
@@ -646,12 +774,26 @@
     };
 
     state.bills.unshift(newBill);
+    appendAudit(
+      state,
+      'CREATE_' + payload.docType,
+      'Billing',
+      `ออกเอกสาร ${docNo} (${docMeta.shortName}) ลูกค้า ${payload.customerName} ยอด ฿${formatMoney(payload.grandTotal)}`,
+      'success'
+    );
     saveState(state);
     return { ok: true, bill: newBill };
   }
 
   function adjustStock(productId, deltaPacks, lot, note) {
     const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canReceiveStock) {
+      appendAudit(state, 'DENIED_STOCK', 'Stock', `ปฏิเสธการปรับสต็อกโดยสิทธิ์ ${role.label}`, 'warning');
+      saveState(state);
+      return { ok: false, error: `สิทธิ์ ${role.label} ไม่มีสิทธิ์รับเข้าหรือปรับสต็อก (เฉพาะ Admin และ Store)` };
+    }
+
     const prod = state.products.find((p) => p.id === productId);
     if (!prod) return { ok: false, error: 'ไม่พบสินค้า' };
     const nextQty = prod.stockPacks + Number(deltaPacks);
@@ -675,16 +817,31 @@
       note: note || (deltaPacks >= 0 ? 'รับสินค้าเข้าคลัง' : 'ปรับปรุงสต็อกออก')
     });
 
+    appendAudit(
+      state,
+      deltaPacks >= 0 ? 'RECEIVE_STOCK' : 'ADJUST_STOCK',
+      'Stock',
+      `${deltaPacks >= 0 ? 'รับเข้า' : 'ปรับลด'} ${prod.sku} (${deltaPacks >= 0 ? '+' : ''}${deltaPacks} แพ็ค) • Lot ${prod.lot}`,
+      'info'
+    );
     saveState(state);
     return { ok: true, product: prod };
   }
 
   function saveProduct(productData) {
     const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canEditStock) {
+      appendAudit(state, 'DENIED_PRODUCT', 'Stock', `ปฏิเสธการแก้ไขข้อมูลสินค้าโดยสิทธิ์ ${role.label}`, 'warning');
+      saveState(state);
+      return { ok: false, error: `สิทธิ์ ${role.label} สามารถเช็คสต็อกได้อย่างเดียว ไม่สามารถเพิ่มหรือแก้ไขสินค้า` };
+    }
+
     if (productData.id) {
       const idx = state.products.findIndex((p) => p.id === productData.id);
       if (idx !== -1) {
         state.products[idx] = { ...state.products[idx], ...productData, updatedAt: '2026-11-29' };
+        appendAudit(state, 'UPDATE_PRODUCT', 'Stock', `แก้ไขสินค้า ${productData.sku} (${productData.name}) • Lot ${productData.lot}`, 'info');
       }
     } else {
       const nextId = 'P' + String(state.products.length + 1).padStart(3, '0');
@@ -696,7 +853,7 @@
       state.products.unshift(created);
       state.stockMovements.unshift({
         id: 'M' + Date.now(),
-        date: '2026-11-29 11:45',
+        date: formatNowStamp(),
         sku: created.sku,
         productName: created.name,
         lot: created.lot,
@@ -706,6 +863,7 @@
         actor: state.currentUser.user,
         note: 'เพิ่มรายการสินค้าใหม่เข้าระบบ'
       });
+      appendAudit(state, 'ADD_PRODUCT', 'Stock', `เพิ่มสินค้าใหม่ ${created.sku} (${created.stockPacks} แพ็ค • Lot ${created.lot})`, 'success');
     }
     saveState(state);
     return { ok: true };
@@ -713,10 +871,18 @@
 
   function saveCustomer(customerData) {
     const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canEditCustomer) {
+      appendAudit(state, 'DENIED_CUSTOMER', 'Customer', `ปฏิเสธการแก้ไขข้อมูลลูกค้าโดยสิทธิ์ ${role.label}`, 'warning');
+      saveState(state);
+      return { ok: false, error: `สิทธิ์ ${role.label} สามารถดูข้อมูลลูกค้าได้อย่างเดียว` };
+    }
+
     if (customerData.id) {
       const idx = state.customers.findIndex((c) => c.id === customerData.id);
       if (idx !== -1) {
         state.customers[idx] = { ...state.customers[idx], ...customerData };
+        appendAudit(state, 'UPDATE_CUSTOMER', 'Customer', `แก้ไขข้อมูลลูกค้า ${customerData.company}`, 'info');
       }
     } else {
       const nextNum = state.customers.length + 1;
@@ -727,15 +893,117 @@
         status: customerData.status || 'Active',
         joinedAt: '2026-11-29'
       });
+      appendAudit(state, 'ADD_CUSTOMER', 'Customer', `เพิ่มลูกค้าใหม่ ${customerData.company}`, 'success');
     }
     saveState(state);
     return { ok: true };
   }
 
-  function setRole(roleId) {
+  function saveUser(userData) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถจัดการผู้ใช้งานได้' };
+    }
+    if (userData.id) {
+      const idx = state.users.findIndex((u) => u.id === userData.id);
+      if (idx !== -1) {
+        state.users[idx] = { ...state.users[idx], ...userData };
+        appendAudit(state, 'UPDATE_USER', 'Admin', `อัปเดตบัญชีผู้ใช้ ${userData.name} (Role: ${ROLES[userData.roleId]?.label || userData.roleId})`, 'info');
+      }
+    } else {
+      const nextId = 'U' + String(state.users.length + 1).padStart(3, '0');
+      state.users.push({
+        id: nextId,
+        name: userData.name,
+        email: userData.email,
+        roleId: userData.roleId,
+        department: ROLES[userData.roleId]?.thaiLabel || 'ทั่วไป',
+        status: 'Active',
+        lastLogin: 'ยังไม่เคยเข้าสู่ระบบ'
+      });
+      appendAudit(state, 'CREATE_USER', 'Admin', `สร้างบัญชีผู้ใช้ใหม่ ${userData.name} (${userData.email})`, 'success');
+    }
+    saveState(state);
+    return { ok: true };
+  }
+
+  function toggleUserStatus(userId) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถเปลี่ยนสถานะผู้ใช้ได้' };
+    }
+    const u = state.users.find((item) => item.id === userId);
+    if (!u) return { ok: false, error: 'ไม่พบบัญชีผู้ใช้' };
+    if (u.id === 'U001') return { ok: false, error: 'ไม่สามารถระงับบัญชี Admin หลักได้' };
+    u.status = u.status === 'Active' ? 'Suspended' : 'Active';
+    appendAudit(state, 'TOGGLE_USER', 'Admin', `เปลี่ยนสถานะผู้ใช้ ${u.name} เป็น ${u.status}`, 'warning');
+    saveState(state);
+    return { ok: true, user: u };
+  }
+
+  function createBackup(note) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถสำรองข้อมูลได้' };
+    }
+    const nowTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }).replace(':', '');
+    const filename = `msb-backup-20261129-${nowTime}.json`;
+    const jsonPayload = JSON.stringify(state, null, 2);
+    const sizeKb = +(new Blob([jsonPayload]).size / 1024).toFixed(1);
+
+    const record = {
+      id: 'BK' + Date.now(),
+      filename,
+      createdAt: formatNowStamp(),
+      createdBy: role.user,
+      sizeKb,
+      type: 'Manual',
+      note: note || 'สำรองฐานข้อมูลทั้งหมดโดยผู้ดูแลระบบ'
+    };
+    state.backups.unshift(record);
+    appendAudit(state, 'SYSTEM_BACKUP', 'Backup', `สร้างไฟล์สำรองข้อมูล ${filename} (${sizeKb} KB)`, 'success');
+    saveState(state);
+    return { ok: true, record, json: JSON.stringify(state, null, 2) };
+  }
+
+  function restoreBackup(jsonText) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถกู้คืนข้อมูลได้' };
+    }
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (!Array.isArray(parsed.products) || !Array.isArray(parsed.customers) || !Array.isArray(parsed.bills)) {
+        return { ok: false, error: 'โครงสร้างไฟล์ Backup ไม่ถูกต้อง (ต้องมี products, customers, bills)' };
+      }
+      const hydrated = hydrateState(parsed);
+      hydrated.currentUser = ROLES.admin;
+      appendAudit(hydrated, 'RESTORE_BACKUP', 'Backup', 'กู้คืนฐานข้อมูลจากไฟล์ Backup JSON เรียบร้อย', 'warning');
+      saveState(hydrated);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: 'ไม่สามารถอ่านไฟล์ JSON Backup ได้' };
+    }
+  }
+
+  function setRole(roleId, reason) {
     const state = loadState();
     if (ROLES[roleId]) {
+      const prevLabel = state.currentUser ? state.currentUser.label : '-';
       state.currentUser = ROLES[roleId];
+      appendAudit(
+        state,
+        reason === 'login' ? 'USER_LOGIN' : 'SWITCH_ROLE',
+        'Auth',
+        reason === 'login'
+          ? `เข้าสู่ระบบด้วยสิทธิ์ ${ROLES[roleId].label} (${ROLES[roleId].email})`
+          : `สลับบทบาทจาก ${prevLabel} เป็น ${ROLES[roleId].label}`,
+        'info'
+      );
       saveState(state);
     }
     return state.currentUser;
@@ -814,12 +1082,21 @@
     loadState,
     saveState,
     resetState,
+    getCurrentRole,
+    canAccessPage,
+    canUseDocType,
+    hasPermission,
+    addAuditLog,
     calculateVat,
     generateNextDocNo,
     createBill,
     adjustStock,
     saveProduct,
     saveCustomer,
+    saveUser,
+    toggleUserStatus,
+    createBackup,
+    restoreBackup,
     setRole,
     formatMoney,
     formatInt,

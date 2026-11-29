@@ -83,7 +83,7 @@
           </select>
         </div>
 
-        <button type="button" onclick="openCustomerModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold shadow-sm transition shrink-0">
+        <button id="btn-add-customer" type="button" onclick="openCustomerModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold shadow-sm transition shrink-0">
           <i data-lucide="user-plus" class="w-4 h-4 text-steel-300"></i>
           <span>เพิ่มลูกค้า &amp; ผู้ติดต่อใหม่</span>
         </button>
@@ -197,6 +197,14 @@
 
     function initCustomerPage() {
       MSBShell.renderShell('customer', 'Customer & Contact Directory', 'จัดการฐานข้อมูลลูกค้าองค์กร ผู้ติดต่อ เลขประจำตัวผู้เสียภาษี และประวัติการสั่งซื้อ');
+      if (!MSBShell.guardPage('customer')) return;
+      const role = MSBStore.getCurrentRole();
+      if (!role.canEditCustomer) {
+        const addBtn = document.getElementById('btn-add-customer');
+        if (addBtn) {
+          addBtn.outerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-steel-50 border border-steel-200 text-xs font-semibold text-steel-700 shrink-0"><i data-lucide="eye" class="w-3.5 h-3.5"></i><span>ดูข้อมูลจัดส่ง (${role.label})</span></span>`;
+        }
+      }
       const state = MSBStore.loadState();
       if (state.customers.length > 0) selectedCustomerId = state.customers[0].id;
       renderKPIs();
@@ -245,6 +253,7 @@
         return;
       }
 
+      const role = MSBStore.getCurrentRole();
       tbody.innerHTML = filtered
         .map((c) => {
           const isSelected = c.id === selectedCustomerId;
@@ -273,11 +282,15 @@
               <td class="py-3.5 px-5 text-right" onclick="event.stopPropagation()">
                 <div class="inline-flex items-center gap-1.5">
                   <a href="billing.html?customerId=${c.id}" class="px-2.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold transition">
-                    ออกบิล
+                    ${role.ctaLabel || 'ออกบิล'}
                   </a>
-                  <button onclick="openCustomerModal('${c.id}')" class="p-1.5 rounded-lg border border-steel-200 hover:bg-white text-navy-800 transition" title="แก้ไขข้อมูล">
-                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                  </button>
+                  ${
+                    role.canEditCustomer
+                      ? `<button onclick="openCustomerModal('${c.id}')" class="p-1.5 rounded-lg border border-steel-200 hover:bg-white text-navy-800 transition" title="แก้ไขข้อมูล">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>`
+                      : ''
+                  }
                 </div>
               </td>
             </tr>
@@ -339,11 +352,15 @@
           <div class="pt-3 border-t border-slate-100 flex gap-2">
             <a href="billing.html?customerId=${c.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-center flex items-center justify-center gap-1.5 transition">
               <i data-lucide="file-plus-2" class="w-4 h-4 text-steel-300"></i>
-              <span>ออกบิลให้ลูกค้ารายนี้</span>
+              <span>${MSBStore.getCurrentRole().ctaLabel || 'ออกบิลให้ลูกค้ารายนี้'}</span>
             </a>
-            <button onclick="openCustomerModal('${c.id}')" class="px-3.5 py-2.5 rounded-xl border border-steel-200 hover:bg-steel-50 text-navy-900 font-semibold transition">
-              แก้ไข
-            </button>
+            ${
+              MSBStore.hasPermission('canEditCustomer')
+                ? `<button onclick="openCustomerModal('${c.id}')" class="px-3.5 py-2.5 rounded-xl border border-steel-200 hover:bg-steel-50 text-navy-900 font-semibold transition">
+                    แก้ไข
+                  </button>`
+                : ''
+            }
           </div>
 
           <div class="pt-3 border-t border-slate-100">
@@ -385,6 +402,10 @@
     }
 
     function openCustomerModal(customerId) {
+      if (!MSBStore.hasPermission('canEditCustomer')) {
+        MSBShell.showToast('บทบาทปัจจุบันสามารถดูข้อมูลลูกค้าได้อย่างเดียว', 'warning');
+        return;
+      }
       const state = MSBStore.loadState();
       const c = customerId ? state.customers.find((item) => item.id === customerId) : null;
       document.getElementById('cus-modal-title').textContent = c ? 'แก้ไขข้อมูลลูกค้าและผู้ติดต่อ' : 'เพิ่มข้อมูลลูกค้าและผู้ติดต่อใหม่';
@@ -410,7 +431,7 @@
 
     function handleSaveCustomer(e) {
       e.preventDefault();
-      MSBStore.saveCustomer({
+      const res = MSBStore.saveCustomer({
         id: document.getElementById('cm-id').value || null,
         company: document.getElementById('cm-company').value.trim(),
         type: document.getElementById('cm-type').value,
@@ -425,6 +446,10 @@
         email: document.getElementById('cm-email').value.trim(),
         lineId: document.getElementById('cm-line').value.trim()
       });
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
       closeCustomerModal();
       MSBShell.showToast('บันทึกข้อมูลลูกค้าเรียบร้อยแล้ว', 'success');
       renderKPIs();

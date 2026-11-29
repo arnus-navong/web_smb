@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เข้าสู่ระบบ | Mungkang Stock Billing (MSB)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="assets/tailwind.css" />
+  <link rel="stylesheet" href="assets/msb-theme.css" />
+  <script src="assets/lucide.min.js"></script>
+  <script src="assets/msb-store.js"></script>
+</head>
+
+<body class="min-h-screen bg-[#F4F7FA] flex flex-col items-center justify-center p-4 sm:p-6">
+
+  <main class="w-full max-w-[400px]">
+    <!-- Brand -->
+    <div class="text-center mb-6">
+      <div
+        class="w-14 h-14 mx-auto rounded-2xl bg-white border border-[#DCE6F0] p-2 shadow-sm flex items-center justify-center">
+        <img src="msb_logo.jpg" alt="MSB Logo" class="w-full h-full object-contain" />
+      </div>
+      <h1 class="text-xl font-bold text-navy-900 mt-3.5 tracking-tight">Mungkang Stock Billing</h1>
+      <p class="text-xs text-slate-500 mt-0.5">บริษัท เจริญทรัพย์มั่งคั่ง จำกัด</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="msb-card p-6 sm:p-8">
+      <h2 class="text-lg font-bold text-navy-900 mb-5">เข้าสู่ระบบ</h2>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label for="email" class="block text-xs font-medium text-slate-600 mb-1.5">อีเมลผู้ใช้งาน</label>
+          <input id="email" type="email" required value="admin@mungkang.co.th"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-steel-500/25 focus:border-steel-600 transition"
+            placeholder="name@mungkang.co.th" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="password" class="block text-xs font-medium text-slate-600">รหัสผ่าน</label>
+            <button type="button" onclick="alert('กรุณาติดต่อฝ่าย Admin (คุณธนพล) เพื่อรีเซ็ตรหัสผ่าน')"
+              class="text-xs text-steel-600 hover:text-navy-900 transition">ลืมรหัสผ่าน?</button>
+          </div>
+          <div class="relative">
+            <input id="password" type="password" required value="msb@2026"
+              class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-steel-500/25 focus:border-steel-600 transition"
+              placeholder="••••••••" />
+            <button type="button" onclick="togglePassword()" aria-label="แสดงหรือซ่อนรหัสผ่าน"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy-800 p-1">
+              <i id="pwd-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs text-slate-500 cursor-pointer pt-0.5">
+          <input type="checkbox" checked class="rounded border-slate-300 text-navy-900 focus:ring-steel-500" />
+          <span>จดจำการเข้าสู่ระบบ</span>
+        </label>
+
+        <button type="submit" id="login-submit-btn"
+          class="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
+          <span>เข้าสู่ระบบ</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <!-- Compact Demo Role Selector -->
+      <div class="mt-6 pt-5 border-t border-slate-100">
+        <p class="text-[11px] text-slate-400 text-center mb-2.5">ทดลองเข้าใช้งานด้วยบัญชีแผนก</p>
+        <div class="grid grid-cols-4 gap-1.5" id="role-grid">
+          <button type="button" data-role="admin" onclick="selectDemoRole('admin')"
+            class="role-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-navy-900 text-white transition">Admin</button>
+          <button type="button" data-role="sale" onclick="selectDemoRole('sale')"
+            class="role-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-steel-50 text-slate-600 hover:bg-steel-100 hover:text-navy-900 transition">Sale</button>
+          <button type="button" data-role="store" onclick="selectDemoRole('store')"
+            class="role-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-steel-50 text-slate-600 hover:bg-steel-100 hover:text-navy-900 transition">Store</button>
+          <button type="button" data-role="accounting" onclick="selectDemoRole('accounting')"
+            class="role-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-steel-50 text-slate-600 hover:bg-steel-100 hover:text-navy-900 transition">Account</button>
+        </div>
+        <p id="role-scope-hint" class="text-[11px] text-slate-500 text-center mt-2.5 leading-relaxed">
+          จัดการระบบทั้งหมด • ผู้ใช้และสิทธิ์ • Audit Log • Backup
+        </p>
+      </div>
+    </div>
+
+    <p class="text-center text-[11px] text-slate-400 mt-6">
+      © 2026 บริษัท เจริญทรัพย์มั่งคั่ง จำกัด
+    </p>
+  </main>
+
+  <script>
+    let selectedRole = 'admin';
+
+    function selectDemoRole(roleId) {
+      selectedRole = roleId;
+      const r = MSBStore.ROLES[roleId];
+      if (!r) return;
+      document.getElementById('email').value = r.email;
+      const hint = document.getElementById('role-scope-hint');
+      if (hint) hint.textContent = r.permissions;
+
+      document.querySelectorAll('.role-btn').forEach((btn) => {
+        if (btn.dataset.role === roleId) {
+          btn.className = 'role-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-navy-900 text-white transition';
+        } else {
+          btn.className = 'role-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-steel-50 text-slate-600 hover:bg-steel-100 hover:text-navy-900 transition';
+        }
+      });
+    }
+
+    function togglePassword() {
+      const input = document.getElementById('password');
+      const icon = document.getElementById('pwd-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const emailVal = document.getElementById('email').value.trim().toLowerCase();
+      const matched = Object.values(MSBStore.ROLES).find((r) => r.email.toLowerCase() === emailVal);
+      MSBStore.setRole(matched ? matched.id : selectedRole, 'login');
+
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>กำลังเข้าสู่ระบบ...</span>';
+      if (window.lucide) lucide.createIcons();
+
+      setTimeout(() => {
+        window.location.href = 'overview.html';
+      }, 350);
+    }
+
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+
+</html>

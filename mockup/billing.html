@@ -339,6 +339,9 @@
         </div>
       </section>
 
+      <!-- VAT Audit Summary Strip (Visible for Accounting & Admin) -->
+      <section id="vat-audit-strip" class="hidden msb-card p-5 border-l-4 border-l-navy-900"></section>
+
       <!-- Issued Documents History Section -->
       <section class="msb-card overflow-hidden">
         <div class="px-5 py-4 border-b border-[#DCE6F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -383,13 +386,89 @@
     let cartItems = [];
 
     function initBilling() {
-      MSBShell.renderShell('billing', 'Billing & Sales Module', 'ออกใบกำกับภาษี ใบเสนอราคา ใบส่งสินค้า และ Invoice พร้อมตัดสต็อกเป็นแพ็คและคำนวณ VAT');
+      const role = MSBStore.getCurrentRole();
+      MSBShell.renderShell('billing', 'Billing & Sales Module', `สิทธิ์ปัจจุบัน: ${role.label} — ${role.permissions}`);
+      if (!MSBShell.guardPage('billing')) return;
+
       populateCustomers();
       populateProducts();
       seedInitialCart();
-      setDocType('TAX_INVOICE');
+      applyDocTypePermissions();
+
+      const defaultDocType = (role.allowedDocTypes && role.allowedDocTypes[0]) || 'TAX_INVOICE';
+      setDocType(defaultDocType);
       setVatType('EXCLUDE');
+      renderVatAuditStrip();
       renderHistoryTable();
+    }
+
+    function applyDocTypePermissions() {
+      const role = MSBStore.getCurrentRole();
+      document.querySelectorAll('.doc-tab').forEach((btn) => {
+        const dt = btn.dataset.doctype;
+        const allowed = MSBStore.canUseDocType(dt, role);
+        if (!allowed) {
+          btn.disabled = true;
+          btn.title = `สิทธิ์ ${role.label} ไม่สามารถออกเอกสารประเภทนี้ได้`;
+          btn.className = 'doc-tab text-left p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed';
+          const iconEl = btn.querySelector('svg, i');
+          if (iconEl) iconEl.setAttribute('data-lucide', 'lock');
+          const subDiv = btn.querySelectorAll('div')[2];
+          if (subDiv) subDiv.textContent = 'ไม่มีสิทธิ์ในบทบาทนี้';
+        }
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderVatAuditStrip() {
+      const strip = document.getElementById('vat-audit-strip');
+      if (!strip) return;
+      const role = MSBStore.getCurrentRole();
+      if (!role.canCheckVat) {
+        strip.classList.add('hidden');
+        return;
+      }
+
+      const state = MSBStore.loadState();
+      const taxableBills = state.bills.filter((b) => b.docType !== 'QUOTATION');
+      const sumBeforeVat = taxableBills.reduce((s, b) => s + (Number(b.beforeVat) || 0), 0);
+      const sumVat = taxableBills.reduce((s, b) => s + (Number(b.vatAmount) || 0), 0);
+      const sumGrand = taxableBills.reduce((s, b) => s + (Number(b.grandTotal) || 0), 0);
+      const cntEx = taxableBills.filter((b) => b.vatType === 'EXCLUDE').length;
+      const cntIn = taxableBills.filter((b) => b.vatType === 'INCLUDE').length;
+      const cntNo = taxableBills.filter((b) => b.vatType === 'NO_VAT').length;
+
+      strip.classList.remove('hidden');
+      strip.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-steel-700">
+              <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+              <span>VAT Verification Summary (Accounting / Admin)</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-bold text-navy-900 mt-0.5">สรุปตรวจสอบภาษีขาย (Output VAT 7%) จากเอกสารทั้งหมดที่ไม่ใช่ใบเสนอราคา</h3>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="px-3.5 py-2 rounded-xl bg-steel-50 border border-steel-200/80">
+              <div class="text-slate-500">ฐานก่อนภาษี</div>
+              <div class="font-bold text-navy-900 text-sm tabular-nums mt-0.5">฿${MSBStore.formatMoney(sumBeforeVat)}</div>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-navy-900 text-white">
+              <div class="text-steel-300">ภาษีขาย VAT 7%</div>
+              <div class="font-bold text-sm tabular-nums mt-0.5">฿${MSBStore.formatMoney(sumVat)}</div>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-steel-50 border border-steel-200/80">
+              <div class="text-slate-500">ยอดรวมสุทธิ</div>
+              <div class="font-bold text-navy-900 text-sm tabular-nums mt-0.5">฿${MSBStore.formatMoney(sumGrand)}</div>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-steel-50 border border-steel-200/80">
+              <div class="text-slate-500">แยกประเภท VAT</div>
+              <div class="font-semibold text-navy-900 mt-0.5">Ex:${cntEx} • In:${cntIn} • No:${cntNo}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
     }
 
     function populateCustomers() {
@@ -619,6 +698,12 @@
     }
 
     function setDocType(docType) {
+      const role = MSBStore.getCurrentRole();
+      if (!MSBStore.canUseDocType(docType, role)) {
+        const blockedMeta = MSBStore.DOC_TYPES[docType] || {};
+        MSBShell.showToast(`สิทธิ์ ${role.label} ไม่มีสิทธิ์ออกเอกสาร "${blockedMeta.shortName || docType}"`, 'warning');
+        return;
+      }
       currentDocType = docType;
       const meta = MSBStore.DOC_TYPES[docType];
       const nextNo = MSBStore.generateNextDocNo(docType);
@@ -627,8 +712,9 @@
       document.getElementById('summary-doc-title').textContent = meta.thaiName;
       document.getElementById('summary-doc-no-badge').textContent = nextNo;
 
-      // Update Tab styles cleanly
+      // Update Tab styles cleanly (skipping locked tabs)
       document.querySelectorAll('.doc-tab').forEach((btn) => {
+        if (!MSBStore.canUseDocType(btn.dataset.doctype, role)) return;
         const isSelected = btn.dataset.doctype === docType;
         const codeSpan = btn.querySelector('span');
         const subDiv = btn.querySelectorAll('div')[2];
@@ -872,6 +958,7 @@
       populateProducts();
       renderCart();
       setDocType(currentDocType);
+      renderVatAuditStrip();
       renderHistoryTable();
 
       // Immediately show official document preview modal

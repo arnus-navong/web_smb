@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="assets/tailwind.css" />
   <link rel="stylesheet" href="assets/msb-theme.css" />
   <script src="assets/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="assets/msb-store.js"></script>
   <script src="assets/msb-shell.js"></script>
 </head>
@@ -189,6 +189,7 @@
 
     function initComparePage() {
       MSBShell.renderShell('compare', 'Compare Report (YoY Analysis)', 'เปรียบเทียบยอดขายสินค้าชนิดเดียวกันระหว่างปีนี้กับปีก่อนหน้าในเดือนเดียวกัน พร้อมกรองตามประเภทสินค้า');
+      if (!MSBShell.guardPage('compare')) return;
       refreshCompareReport();
     }
 

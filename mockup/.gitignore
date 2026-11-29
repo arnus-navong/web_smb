@@ -1,0 +1,38 @@
+# Dependencies & Package Manager
+node_modules/
+.npm
+.cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# MSB Local Exports (Backup JSON & Compare Report CSV)
+msb-backup-*.json
+MSB_Compare_Report_*.csv
+
+# Microsoft Office Temporary / Lock Files
+~$*.docx
+~$*.xlsx
+~$*.pptx
+*.tmp
+*.bak
+
+# OS & File System (Windows / macOS)
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
