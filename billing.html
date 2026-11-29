@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Billing &amp; Sales Module | Mungkang Stock Billing (MSB)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/tailwind.css" />
+  <link rel="stylesheet" href="assets/msb-theme.css" />
+  <script src="assets/lucide.min.js"></script>
+  <script src="assets/msb-store.js"></script>
+  <script src="assets/msb-shell.js"></script>
+</head>
+<body class="min-h-screen flex bg-[#F4F7FA]">
+  <div id="msb-sidebar-slot"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="msb-topbar-slot"></div>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1480px] w-full mx-auto">
+
+      <!-- Document Type Switcher (4 Document Types) -->
+      <section class="msb-card p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-steel-600">Step 1 • เลือกประเภทเอกสารการค้า</div>
+            <h2 class="text-base sm:text-lg font-bold text-navy-900">ออกใบกำกับภาษี, ใบเสนอราคา, ใบส่งสินค้า และ Invoice</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span id="stock-deduct-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-900 text-white font-semibold">
+              <i data-lucide="package-minus" class="w-3.5 h-3.5 text-steel-300"></i>
+              <span>ตัดสต็อกเป็นแพ็คอัตโนมัติเมื่อยืนยัน</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" id="doc-type-tabs">
+          <button type="button" data-doctype="TAX_INVOICE" onclick="setDocType('TAX_INVOICE')"
+            class="doc-tab text-left p-3.5 rounded-xl border-2 border-navy-900 bg-navy-900 text-white shadow-sm transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider opacity-80">IV • Tax Invoice</span>
+              <i data-lucide="file-check-2" class="w-4 h-4"></i>
+            </div>
+            <div class="text-sm font-bold mt-1">ใบกำกับภาษี / ใบเสร็จ</div>
+            <div class="text-[11px] opacity-80 mt-0.5">ตัดสต็อกแพ็ค • รองรับ VAT</div>
+          </button>
+
+          <button type="button" data-doctype="QUOTATION" onclick="setDocType('QUOTATION')"
+            class="doc-tab text-left p-3.5 rounded-xl border border-[#DCE6F0] bg-white hover:border-steel-400 text-navy-900 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-steel-600">QT • Quotation</span>
+              <i data-lucide="file-signature" class="w-4 h-4 text-steel-500"></i>
+            </div>
+            <div class="text-sm font-bold mt-1">ใบเสนอราคา</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">ยังไม่ตัดสต็อก • เสนอราคา</div>
+          </button>
+
+          <button type="button" data-doctype="DELIVERY_NOTE" onclick="setDocType('DELIVERY_NOTE')"
+            class="doc-tab text-left p-3.5 rounded-xl border border-[#DCE6F0] bg-white hover:border-steel-400 text-navy-900 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-steel-600">DO • Delivery</span>
+              <i data-lucide="truck" class="w-4 h-4 text-steel-500"></i>
+            </div>
+            <div class="text-sm font-bold mt-1">ใบส่งสินค้า</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">ตัดสต็อกแพ็คทันทีที่ส่ง</div>
+          </button>
+
+          <button type="button" data-doctype="INVOICE" onclick="setDocType('INVOICE')"
+            class="doc-tab text-left p-3.5 rounded-xl border border-[#DCE6F0] bg-white hover:border-steel-400 text-navy-900 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-steel-600">INV • Invoice</span>
+              <i data-lucide="receipt-text" class="w-4 h-4 text-steel-500"></i>
+            </div>
+            <div class="text-sm font-bold mt-1">ใบแจ้งหนี้ (Invoice)</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">วางบิลเครดิต • ตัดสต็อกแพ็ค</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Main Workspace Grid: Left Builder (8 cols) + Right Summary & VAT Panel (4 cols) -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT COLUMN: Document Info, Pack Product Selector, Responsive Summary Table -->
+        <div class="xl:col-span-8 space-y-5">
+
+          <!-- Customer & Document Metadata Card -->
+          <div class="msb-card p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-steel-100 text-navy-900 flex items-center justify-center text-xs font-bold">2</span>
+                <span>ข้อมูลเอกสารและลูกค้า</span>
+              </h3>
+              <a href="customer-contact.html" class="text-xs font-semibold text-steel-600 hover:text-navy-900 flex items-center gap-1">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                <span>จัดการลูกค้า</span>
+              </a>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div class="md:col-span-6">
+                <label class="block text-xs font-semibold text-navy-800 mb-1.5">เลือกลูกค้า / บริษัทคู่ค้า *</label>
+                <select id="customer-select" onchange="onCustomerChange()"
+                  class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3.5 py-2.5 text-sm text-navy-900 font-medium focus:outline-none focus:ring-2 focus:ring-steel-500/30 focus:border-steel-600">
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-navy-800 mb-1.5">เลขที่เอกสาร (Auto)</label>
+                <input id="doc-no-input" type="text" readonly
+                  class="w-full rounded-xl border border-[#DCE6F0] bg-steel-50 px-3 py-2.5 text-sm font-bold text-navy-900 tabular-nums" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-navy-800 mb-1.5">วันที่ออกบิล</label>
+                <input id="doc-date-input" type="date" value="2026-11-29" onchange="updateDueDate()"
+                  class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2.5 text-xs sm:text-sm text-navy-900 tabular-nums focus:outline-none focus:border-steel-600" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-navy-800 mb-1.5">ครบกำหนด</label>
+                <input id="doc-due-input" type="date" value="2026-12-29"
+                  class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2.5 text-xs sm:text-sm text-navy-900 tabular-nums focus:outline-none focus:border-steel-600" />
+              </div>
+            </div>
+
+            <!-- Selected Customer Info Strip -->
+            <div id="customer-info-box" class="mt-3.5 p-3.5 rounded-xl bg-steel-50 border border-steel-200/80 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            </div>
+          </div>
+
+          <!-- Product Selection Form (Pack-Based Stock Deduction) -->
+          <div class="msb-card p-5 border-t-4 border-t-steel-500">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-navy-900 text-white flex items-center justify-center text-xs font-bold">3</span>
+                <span>ฟอร์มเลือกสินค้า (ตัดสต็อกเป็นแพ็ค)</span>
+              </h3>
+              <span class="text-[11px] font-medium text-steel-700 bg-steel-100 px-2.5 py-1 rounded-lg self-start sm:self-auto">
+                หน่วยนับมาตรฐาน: แพ็ค (Pack) • ตรวจสอบสต็อก Real-time
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+              <!-- Product Select -->
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-navy-800 mb-1.5">เลือกสินค้าเครื่องเขียน (ระบุรหัส / ชื่อ / สต็อกแพ็ค)</label>
+                <select id="product-select" onchange="onProductSelectChange()"
+                  class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2.5 text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-steel-500/30 focus:border-steel-600">
+                </select>
+              </div>
+
+              <!-- Pack Quantity -->
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-navy-800 mb-1.5">จำนวน (แพ็ค)</label>
+                <div class="flex items-center rounded-xl border border-[#CEDBE8] bg-white overflow-hidden">
+                  <button type="button" onclick="stepPackQty(-1)" class="px-2.5 py-2.5 text-navy-800 hover:bg-steel-50 font-bold">−</button>
+                  <input id="pack-qty-input" type="number" min="1" value="5" oninput="updateSelectedProductMeta()"
+                    class="w-full text-center py-2 text-sm font-bold text-navy-900 tabular-nums focus:outline-none" />
+                  <button type="button" onclick="stepPackQty(1)" class="px-2.5 py-2.5 text-navy-800 hover:bg-steel-50 font-bold">+</button>
+                </div>
+              </div>
+
+              <!-- Price Per Pack -->
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-navy-800 mb-1.5">ราคา / แพ็ค (฿)</label>
+                <input id="pack-price-input" type="number" min="0" step="0.01" oninput="updateSelectedProductMeta()"
+                  class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2.5 text-sm font-semibold text-navy-900 text-right tabular-nums focus:outline-none focus:border-steel-600" />
+              </div>
+
+              <!-- Line Discount -->
+              <div class="md:col-span-3 flex gap-2">
+                <div class="w-24 shrink-0">
+                  <label class="block text-xs font-semibold text-navy-800 mb-1.5">ส่วนลด (฿)</label>
+                  <input id="pack-discount-input" type="number" min="0" value="0" oninput="updateSelectedProductMeta()"
+                    class="w-full rounded-xl border border-[#CEDBE8] bg-white px-2.5 py-2.5 text-sm text-navy-900 text-right tabular-nums focus:outline-none focus:border-steel-600" />
+                </div>
+                <button type="button" onclick="addLineItem()"
+                  class="flex-1 py-2.5 px-3 rounded-xl bg-steel-600 hover:bg-steel-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>เพิ่มรายการ</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Real-time Pack Deduction Preview Bar -->
+            <div id="pack-preview-bar" class="mt-3.5 p-3 rounded-xl bg-navy-900/[0.03] border border-steel-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            </div>
+          </div>
+
+          <!-- Responsive Summary Items Table -->
+          <div class="msb-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-[#DCE6F0] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                  <i data-lucide="list-checks" class="w-4 h-4 text-steel-600"></i>
+                  <span>ตารางสรุปรายการสินค้าในบิล (Responsive Summary Table)</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5" id="table-item-subtitle">ทั้งหมด 0 รายการ • รวม 0 แพ็ค</p>
+              </div>
+              <button type="button" onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition">
+                ล้างรายการทั้งหมด
+              </button>
+            </div>
+
+            <!-- Desktop & Tablet Responsive Table -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-navy-900 text-white text-xs font-semibold">
+                    <th class="py-3 px-4 w-10 text-center">#</th>
+                    <th class="py-3 px-3">สินค้า / รหัส SKU / Lot</th>
+                    <th class="py-3 px-3 text-center">จำนวนตัดสต็อก (แพ็ค)</th>
+                    <th class="py-3 px-3 text-right">ราคา/แพ็ค</th>
+                    <th class="py-3 px-3 text-right">ส่วนลด</th>
+                    <th class="py-3 px-4 text-right">รวมเป็นเงิน (฿)</th>
+                    <th class="py-3 px-3 w-12 text-center">ลบ</th>
+                  </tr>
+                </thead>
+                <tbody id="cart-tbody-desktop" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Responsive Card List (visible on < md screens) -->
+            <div id="cart-list-mobile" class="md:hidden divide-y divide-slate-200"></div>
+
+            <!-- Empty State -->
+            <div id="cart-empty-state" class="hidden py-12 px-6 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-steel-50 border border-steel-200 text-steel-500 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="shopping-basket" class="w-6 h-6"></i>
+              </div>
+              <div class="text-sm font-bold text-navy-900">ยังไม่มีรายการสินค้าในบิล</div>
+              <p class="text-xs text-slate-500 mt-1">เลือกสินค้าเครื่องเขียนและระบุจำนวนแพ็คด้านบน แล้วกด "+ เพิ่มรายการ"</p>
+            </div>
+          </div>
+
+          <!-- Document Note -->
+          <div class="msb-card p-5">
+            <label for="bill-note-input" class="block text-xs font-bold text-navy-900 mb-1.5">หมายเหตุเอกสาร / เงื่อนไขการจัดส่ง (แสดงบนใบพิมพ์)</label>
+            <textarea id="bill-note-input" rows="2" placeholder="เช่น จัดส่งสินค้าพร้อมใบกำกับภาษีที่สำนักงานใหญ่ภายใน 2 วันทำการ..."
+              class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3.5 py-2.5 text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-steel-500/30 focus:border-steel-600">กรุณาตรวจสอบจำนวนแพ็คสินค้าก่อนลงนามรับสินค้าทุกครั้ง</textarea>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Sticky VAT Selector & Bill Confirmation Summary -->
+        <div class="xl:col-span-4 xl:sticky xl:top-24 space-y-5">
+          <div class="msb-card overflow-hidden">
+            <!-- Navy Header -->
+            <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-steel-300 font-semibold">Step 4 • ภาษี &amp; ยืนยันบิล</div>
+                <div class="text-base font-bold mt-0.5" id="summary-doc-title">ใบกำกับภาษี / ใบเสร็จรับเงิน</div>
+              </div>
+              <span id="summary-doc-no-badge" class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-bold tabular-nums">IV-202611-015</span>
+            </div>
+
+            <div class="p-5 space-y-5">
+              <!-- VAT Type Selector (Exclude / Include / No VAT) -->
+              <div>
+                <label class="block text-xs font-bold text-navy-900 mb-2 flex items-center justify-between">
+                  <span>เลือกประเภทภาษีมูลค่าเพิ่ม (VAT Options)</span>
+                  <span class="text-[11px] font-semibold text-steel-600">อัตรา 7%</span>
+                </label>
+
+                <div class="grid grid-cols-3 gap-2" id="vat-selector-group">
+                  <button type="button" data-vat="EXCLUDE" onclick="setVatType('EXCLUDE')"
+                    class="vat-btn p-2.5 rounded-xl border-2 border-navy-900 bg-steel-50 text-center transition">
+                    <div class="text-xs font-bold text-navy-900">Exclude VAT</div>
+                    <div class="text-[11px] text-steel-700 mt-0.5">VAT นอก +7%</div>
+                  </button>
+
+                  <button type="button" data-vat="INCLUDE" onclick="setVatType('INCLUDE')"
+                    class="vat-btn p-2.5 rounded-xl border border-[#DCE6F0] bg-white hover:border-steel-400 text-center transition">
+                    <div class="text-xs font-bold text-navy-900">Include VAT</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">VAT ใน (รวม 7%)</div>
+                  </button>
+
+                  <button type="button" data-vat="NO_VAT" onclick="setVatType('NO_VAT')"
+                    class="vat-btn p-2.5 rounded-xl border border-[#DCE6F0] bg-white hover:border-steel-400 text-center transition">
+                    <div class="text-xs font-bold text-navy-900">No VAT</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">ไม่มี VAT 0%</div>
+                  </button>
+                </div>
+
+                <div id="vat-explanation" class="mt-2 px-3 py-2 rounded-lg bg-steel-50 border border-steel-200/70 text-[11px] text-steel-700">
+                  คำนวณแบบ VAT นอก: นำยอดหลังหักส่วนลดมาบวกภาษีมูลค่าเพิ่ม 7%
+                </div>
+              </div>
+
+              <!-- Optional Bill-Level Discount -->
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <label for="extra-discount-input" class="text-xs font-semibold text-slate-600">ส่วนลดท้ายบิลเพิ่มเติม (฿)</label>
+                <input id="extra-discount-input" type="number" min="0" value="0" oninput="renderTotals()"
+                  class="w-32 rounded-xl border border-[#CEDBE8] bg-white px-3 py-1.5 text-sm font-semibold text-right text-navy-900 tabular-nums focus:outline-none focus:border-steel-600" />
+              </div>
+
+              <!-- Calculation Breakdown -->
+              <div class="rounded-xl bg-[#F7FAFC] border border-[#DCE6F0] p-4 space-y-2.5 text-sm">
+                <div class="flex items-center justify-between text-slate-600">
+                  <span>รวมเป็นเงิน (Subtotal)</span>
+                  <span class="font-semibold text-navy-900 tabular-nums" id="sum-subtotal">฿0.00</span>
+                </div>
+                <div class="flex items-center justify-between text-slate-600">
+                  <span>ส่วนลดรวม (Total Discount)</span>
+                  <span class="font-semibold text-rose-600 tabular-nums" id="sum-discount">-฿0.00</span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-200 text-slate-600">
+                  <span>มูลค่าก่อนภาษี (Before VAT)</span>
+                  <span class="font-semibold text-navy-900 tabular-nums" id="sum-before-vat">฿0.00</span>
+                </div>
+                <div class="flex items-center justify-between text-slate-600">
+                  <span id="sum-vat-label">ภาษีมูลค่าเพิ่ม 7% (Exclude)</span>
+                  <span class="font-bold text-steel-700 tabular-nums" id="sum-vat">฿0.00</span>
+                </div>
+
+                <div class="pt-3 border-t-2 border-navy-900">
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-sm font-bold text-navy-900">ยอดเงินสุทธิ (Grand Total)</span>
+                    <span class="text-2xl font-extrabold text-navy-900 tabular-nums" id="sum-grand-total">฿0.00</span>
+                  </div>
+                  <div class="mt-1.5 text-[11px] font-medium text-steel-700 bg-steel-100/70 rounded-lg px-2.5 py-1.5 text-right" id="sum-baht-text">
+                    (ศูนย์บาทถ้วน)
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stock Impact Notice -->
+              <div id="stock-impact-box" class="rounded-xl p-3 bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2">
+                <i data-lucide="package-check" class="w-4 h-4 text-emerald-600 mt-0.5 shrink-0"></i>
+                <div id="stock-impact-text">พร้อมตัดสต็อกสินค้าจำนวน 0 แพ็ค จากคลังสินค้าทันทีเมื่อกดยืนยันสร้างบิล</div>
+              </div>
+
+              <!-- Primary Confirm Button -->
+              <button type="button" id="confirm-bill-btn" onclick="confirmCreateBill()"
+                class="w-full py-3.5 px-5 rounded-xl bg-navy-900 hover:bg-navy-800 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-navy-900/20 flex items-center justify-center gap-2 transition">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-steel-300"></i>
+                <span id="confirm-bill-label">ยืนยันสร้างบิลและตัดสต็อก</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Issued Documents History Section -->
+      <section class="msb-card overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#DCE6F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-navy-900">ประวัติเอกสารที่ออกแล้วในระบบ</h3>
+            <p class="text-xs text-slate-500">คลิก "พรีวิว / พิมพ์" เพื่อดูเอกสารทางการค้าพร้อมพิมพ์ PDF ได้ทันที</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="history-filter" onchange="renderHistoryTable()" class="text-xs border border-[#CEDBE8] rounded-xl px-3 py-2 bg-white text-navy-900 font-medium focus:outline-none">
+              <option value="ALL">แสดงทุกประเภทเอกสาร</option>
+              <option value="TAX_INVOICE">ใบกำกับภาษี (IV)</option>
+              <option value="QUOTATION">ใบเสนอราคา (QT)</option>
+              <option value="DELIVERY_NOTE">ใบส่งสินค้า (DO)</option>
+              <option value="INVOICE">ใบแจ้งหนี้ (INV)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-steel-50 text-navy-800 text-xs font-semibold border-b border-[#DCE6F0]">
+                <th class="py-3 px-5">เลขที่เอกสาร / วันที่</th>
+                <th class="py-3 px-4">ประเภทเอกสาร</th>
+                <th class="py-3 px-4">ลูกค้า</th>
+                <th class="py-3 px-4 text-center">จำนวนแพ็ค</th>
+                <th class="py-3 px-4 text-center">VAT</th>
+                <th class="py-3 px-4 text-right">ยอดสุทธิ (฿)</th>
+                <th class="py-3 px-5 text-right">เอกสาร</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentDocType = 'TAX_INVOICE';
+    let currentVatType = 'EXCLUDE';
+    let cartItems = [];
+
+    function initBilling() {
+      MSBShell.renderShell('billing', 'Billing & Sales Module', 'ออกใบกำกับภาษี ใบเสนอราคา ใบส่งสินค้า และ Invoice พร้อมตัดสต็อกเป็นแพ็คและคำนวณ VAT');
+      populateCustomers();
+      populateProducts();
+      seedInitialCart();
+      setDocType('TAX_INVOICE');
+      setVatType('EXCLUDE');
+      renderHistoryTable();
+    }
+
+    function populateCustomers() {
+      const state = MSBStore.loadState();
+      const sel = document.getElementById('customer-select');
+      const params = new URLSearchParams(window.location.search);
+      const targetCustomerId = params.get('customerId');
+
+      sel.innerHTML = state.customers
+        .map((c) => `<option value="${c.id}" ${c.id === targetCustomerId ? 'selected' : ''}>${c.code} — ${c.company} (${c.type})</option>`)
+        .join('');
+      onCustomerChange();
+    }
+
+    function onCustomerChange() {
+      const state = MSBStore.loadState();
+      const cid = document.getElementById('customer-select').value;
+      const c = state.customers.find((item) => item.id === cid) || state.customers[0];
+      if (!c) return;
+
+      document.getElementById('customer-info-box').innerHTML = `
+        <div>
+          <span class="text-slate-500">เลขผู้เสียภาษี:</span>
+          <span class="font-bold text-navy-900 tabular-nums">${c.taxId}</span>
+          <span class="text-slate-500">(${c.branch})</span>
+        </div>
+        <div>
+          <span class="text-slate-500">ผู้ติดต่อ:</span>
+          <span class="font-semibold text-navy-900">${c.contactName}</span>
+          <span class="text-slate-500">• ${c.mobile}</span>
+        </div>
+        <div>
+          <span class="text-slate-500">เครดิตเทอม:</span>
+          <span class="font-bold text-steel-700">${c.creditDays > 0 ? c.creditDays + ' วัน' : 'เงินสด / โอนทันที'}</span>
+        </div>
+      `;
+      updateDueDate(c.creditDays);
+    }
+
+    function updateDueDate(creditDaysOverride) {
+      const state = MSBStore.loadState();
+      const cid = document.getElementById('customer-select').value;
+      const c = state.customers.find((item) => item.id === cid);
+      const days = creditDaysOverride !== undefined ? creditDaysOverride : c ? c.creditDays : 30;
+      const baseStr = document.getElementById('doc-date-input').value || '2026-11-29';
+      const d = new Date(baseStr);
+      if (!isNaN(d.getTime())) {
+        d.setDate(d.getDate() + (currentDocType === 'QUOTATION' ? 15 : days));
+        document.getElementById('doc-due-input').value = d.toISOString().slice(0, 10);
+      }
+    }
+
+    function populateProducts() {
+      const state = MSBStore.loadState();
+      const sel = document.getElementById('product-select');
+      const currentVal = sel.value;
+
+      sel.innerHTML = state.products
+        .map((p) => {
+          const stockLabel = p.stockPacks <= 0 ? 'หมดสต็อก' : `คงเหลือ ${p.stockPacks} แพ็ค`;
+          return `<option value="${p.id}">[${p.sku}] ${p.name} (${stockLabel} • ฿${MSBStore.formatInt(p.pricePerPack)}/แพ็ค)</option>`;
+        })
+        .join('');
+
+      if (currentVal && state.products.some((p) => p.id === currentVal)) {
+        sel.value = currentVal;
+      }
+      onProductSelectChange();
+    }
+
+    function onProductSelectChange() {
+      const state = MSBStore.loadState();
+      const pid = document.getElementById('product-select').value;
+      const p = state.products.find((item) => item.id === pid);
+      if (!p) return;
+      document.getElementById('pack-price-input').value = p.pricePerPack;
+      document.getElementById('pack-discount-input').value = 0;
+      updateSelectedProductMeta();
+    }
+
+    function stepPackQty(delta) {
+      const inp = document.getElementById('pack-qty-input');
+      const next = Math.max(1, (parseInt(inp.value, 10) || 1) + delta);
+      inp.value = next;
+      updateSelectedProductMeta();
+    }
+
+    function updateSelectedProductMeta() {
+      const state = MSBStore.loadState();
+      const pid = document.getElementById('product-select').value;
+      const p = state.products.find((item) => item.id === pid);
+      if (!p) return;
+
+      const qty = Math.max(1, parseInt(document.getElementById('pack-qty-input').value, 10) || 1);
+      const price = Math.max(0, parseFloat(document.getElementById('pack-price-input').value) || 0);
+      const disc = Math.max(0, parseFloat(document.getElementById('pack-discount-input').value) || 0);
+      const inCart = cartItems.find((i) => i.productId === p.id);
+      const alreadyQty = inCart ? inCart.qtyPacks : 0;
+      const remainingAfter = p.stockPacks - alreadyQty - qty;
+      const totalUnits = qty * p.unitsPerPack;
+      const lineEst = Math.max(0, qty * price - disc);
+      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock;
+
+      const stockStatusHtml =
+        deducts && remainingAfter < 0
+          ? `<span class="text-rose-600 font-bold">สต็อกไม่พอ! คงเหลือจริง ${p.stockPacks - alreadyQty} แพ็ค</span>`
+          : `<span class="text-emerald-700 font-semibold">คงเหลือในคลัง ${p.stockPacks} แพ็ค ${deducts ? `→ หลังตัดเหลือ ${remainingAfter} แพ็ค` : '(ใบเสนอราคาไม่ตัดสต็อก)'}</span>`;
+
+      document.getElementById('pack-preview-bar').innerHTML = `
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-navy-900">
+          <span><strong>บรรจุภัณฑ์:</strong> 1 แพ็ค = ${p.unitsPerPack} ${p.unitName} (<span class="text-steel-700 font-semibold">${MSBStore.formatInt(totalUnits)} ${p.unitName}</span>)</span>
+          <span><strong>Lot:</strong> <span class="font-mono text-steel-700">${p.lot}</span></span>
+          <span>${stockStatusHtml}</span>
+        </div>
+        <div class="font-bold text-navy-900 tabular-nums">ประมาณการแถวนี้: ฿${MSBStore.formatMoney(lineEst)}</div>
+      `;
+    }
+
+    function seedInitialCart() {
+      const state = MSBStore.loadState();
+      const p1 = state.products[0];
+      const p2 = state.products[1];
+      cartItems = [];
+      if (p2 && p2.stockPacks >= 5) {
+        cartItems.push({
+          productId: p2.id,
+          sku: p2.sku,
+          name: p2.name,
+          lot: p2.lot,
+          unitsPerPack: p2.unitsPerPack,
+          unitName: p2.unitName,
+          qtyPacks: 5,
+          pricePerPack: p2.pricePerPack,
+          discount: 0
+        });
+      }
+      if (p1 && p1.stockPacks >= 4) {
+        cartItems.push({
+          productId: p1.id,
+          sku: p1.sku,
+          name: p1.name,
+          lot: p1.lot,
+          unitsPerPack: p1.unitsPerPack,
+          unitName: p1.unitName,
+          qtyPacks: 4,
+          pricePerPack: p1.pricePerPack,
+          discount: 60
+        });
+      }
+      renderCart();
+    }
+
+    function addLineItem() {
+      const state = MSBStore.loadState();
+      const pid = document.getElementById('product-select').value;
+      const p = state.products.find((item) => item.id === pid);
+      if (!p) return;
+
+      const qty = Math.max(1, parseInt(document.getElementById('pack-qty-input').value, 10) || 1);
+      const price = Math.max(0, parseFloat(document.getElementById('pack-price-input').value) || 0);
+      const discount = Math.max(0, parseFloat(document.getElementById('pack-discount-input').value) || 0);
+      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock;
+
+      const existing = cartItems.find((i) => i.productId === p.id);
+      const nextTotalQty = (existing ? existing.qtyPacks : 0) + qty;
+
+      if (deducts && nextTotalQty > p.stockPacks) {
+        MSBShell.showToast(`สต็อกไม่เพียงพอ: ${p.name} คงเหลือเพียง ${p.stockPacks} แพ็ค`, 'error');
+        return;
+      }
+
+      if (existing) {
+        existing.qtyPacks = nextTotalQty;
+        existing.pricePerPack = price;
+        existing.discount += discount;
+      } else {
+        cartItems.push({
+          productId: p.id,
+          sku: p.sku,
+          name: p.name,
+          lot: p.lot,
+          unitsPerPack: p.unitsPerPack,
+          unitName: p.unitName,
+          qtyPacks: qty,
+          pricePerPack: price,
+          discount
+        });
+      }
+
+      MSBShell.showToast(`เพิ่ม ${p.name} จำนวน ${qty} แพ็ค ลงในตารางบิลแล้ว`, 'success');
+      renderCart();
+      updateSelectedProductMeta();
+    }
+
+    function updateRowQty(idx, delta) {
+      const state = MSBStore.loadState();
+      const item = cartItems[idx];
+      if (!item) return;
+      const nextQty = item.qtyPacks + delta;
+      if (nextQty <= 0) {
+        removeCartItem(idx);
+        return;
+      }
+      const p = state.products.find((pr) => pr.id === item.productId);
+      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock;
+      if (deducts && p && nextQty > p.stockPacks) {
+        MSBShell.showToast(`ไม่สามารถเพิ่มเกินสต็อกคงเหลือ (${p.stockPacks} แพ็ค)`, 'warning');
+        return;
+      }
+      item.qtyPacks = nextQty;
+      renderCart();
+      updateSelectedProductMeta();
+    }
+
+    function removeCartItem(idx) {
+      cartItems.splice(idx, 1);
+      renderCart();
+      updateSelectedProductMeta();
+    }
+
+    function clearCart() {
+      if (cartItems.length === 0) return;
+      cartItems = [];
+      renderCart();
+      updateSelectedProductMeta();
+      MSBShell.showToast('ล้างรายการสินค้าในบิลเรียบร้อย', 'info');
+    }
+
+    function setDocType(docType) {
+      currentDocType = docType;
+      const meta = MSBStore.DOC_TYPES[docType];
+      const nextNo = MSBStore.generateNextDocNo(docType);
+
+      document.getElementById('doc-no-input').value = nextNo;
+      document.getElementById('summary-doc-title').textContent = meta.thaiName;
+      document.getElementById('summary-doc-no-badge').textContent = nextNo;
+
+      // Update Tab styles cleanly
+      document.querySelectorAll('.doc-tab').forEach((btn) => {
+        const isSelected = btn.dataset.doctype === docType;
+        const codeSpan = btn.querySelector('span');
+        const subDiv = btn.querySelectorAll('div')[2];
+        const iconEl = btn.querySelector('svg, i');
+        if (isSelected) {
+          btn.className = 'doc-tab text-left p-3.5 rounded-xl border-2 border-navy-900 bg-navy-900 text-white shadow-md transition';
+          if (codeSpan) codeSpan.className = 'text-xs font-bold uppercase tracking-wider text-steel-200';
+          if (subDiv) subDiv.className = 'text-[11px] text-steel-200/90 mt-0.5';
+          if (iconEl) iconEl.className = 'w-4 h-4 text-steel-200';
+        } else {
+          btn.className = 'doc-tab text-left p-3.5 rounded-xl border border-[#DCE6F0] bg-white hover:border-steel-400 text-navy-900 transition';
+          if (codeSpan) codeSpan.className = 'text-xs font-bold uppercase tracking-wider text-steel-600';
+          if (subDiv) subDiv.className = 'text-[11px] text-slate-500 mt-0.5';
+          if (iconEl) iconEl.className = 'w-4 h-4 text-steel-500';
+        }
+      });
+
+      const pill = document.getElementById('stock-deduct-pill');
+      if (meta.deductsStock) {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-900 text-white font-semibold';
+        pill.innerHTML = '<i data-lucide="package-minus" class="w-3.5 h-3.5 text-steel-300"></i><span>ตัดสต็อกเป็นแพ็คอัตโนมัติเมื่อยืนยัน</span>';
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-steel-100 text-navy-900 border border-steel-200 font-semibold';
+        pill.innerHTML = '<i data-lucide="file-clock" class="w-3.5 h-3.5 text-steel-600"></i><span>ใบเสนอราคา (ไม่ตัดสต็อกสินค้า)</span>';
+      }
+
+      updateDueDate();
+      renderTotals();
+      updateSelectedProductMeta();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setVatType(vatType) {
+      currentVatType = vatType;
+      document.querySelectorAll('.vat-btn').forEach((btn) => {
+        if (btn.dataset.vat === vatType) {
+          btn.className = 'vat-btn p-2.5 rounded-xl border-2 border-navy-900 bg-steel-50 text-center shadow-sm transition';
+        } else {
+          btn.className = 'vat-btn p-2.5 rounded-xl border border-[#DCE6F0] bg-white hover:border-steel-400 text-center transition';
+        }
+      });
+
+      const explain = {
+        EXCLUDE: 'คำนวณแบบ VAT นอก (Exclude): บวกภาษีมูลค่าเพิ่ม 7% เพิ่มจากยอดสุทธิก่อนภาษี',
+        INCLUDE: 'คำนวณแบบ VAT ใน (Include): ราคาขายรวม VAT 7% แล้ว ระบบถอดฐานภาษีอัตโนมัติ (ยอด ÷ 1.07)',
+        NO_VAT: 'คำนวณแบบไม่มี VAT (No VAT): ไม่คิดภาษีมูลค่าเพิ่ม (0.00%) ยอดสุทธิเท่ากับยอดสินค้า'
+      };
+      document.getElementById('vat-explanation').textContent = explain[vatType];
+      renderTotals();
+    }
+
+    function renderCart() {
+      const state = MSBStore.loadState();
+      const tbody = document.getElementById('cart-tbody-desktop');
+      const mobileList = document.getElementById('cart-list-mobile');
+      const emptyEl = document.getElementById('cart-empty-state');
+
+      const totalPacks = cartItems.reduce((s, i) => s + i.qtyPacks, 0);
+      document.getElementById('table-item-subtitle').textContent = `ทั้งหมด ${cartItems.length} รายการ • รวมจำนวน ${MSBStore.formatInt(totalPacks)} แพ็ค`;
+
+      if (cartItems.length === 0) {
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+
+        // Desktop Table Rows
+        tbody.innerHTML = cartItems
+          .map((it, idx) => {
+            const prod = state.products.find((p) => p.id === it.productId);
+            const avail = prod ? prod.stockPacks : 0;
+            const lineTotal = Math.max(0, it.qtyPacks * it.pricePerPack - (it.discount || 0));
+            return `
+              <tr class="hover:bg-steel-50/50 transition">
+                <td class="py-3.5 px-4 text-center font-semibold text-slate-400 tabular-nums">${idx + 1}</td>
+                <td class="py-3.5 px-3">
+                  <div class="font-bold text-navy-900 leading-snug">${it.name}</div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
+                    <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">${it.sku}</span>
+                    <span>1 แพ็ค = ${it.unitsPerPack} ${it.unitName}</span>
+                    <span class="text-steel-700 font-medium">สต็อกคลัง: ${avail} แพ็ค</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3">
+                  <div class="flex flex-col items-center">
+                    <div class="inline-flex items-center rounded-lg border border-[#CEDBE8] bg-white overflow-hidden">
+                      <button type="button" onclick="updateRowQty(${idx}, -1)" class="px-2.5 py-1 hover:bg-steel-50 text-navy-900 font-bold">−</button>
+                      <span class="px-3 py-1 text-xs font-bold text-navy-900 tabular-nums">${it.qtyPacks} แพ็ค</span>
+                      <button type="button" onclick="updateRowQty(${idx}, 1)" class="px-2.5 py-1 hover:bg-steel-50 text-navy-900 font-bold">+</button>
+                    </div>
+                    <span class="text-[10px] text-slate-400 mt-1">(${MSBStore.formatInt(it.qtyPacks * it.unitsPerPack)} ${it.unitName})</span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-3 text-right font-medium text-navy-900 tabular-nums">฿${MSBStore.formatMoney(it.pricePerPack)}</td>
+                <td class="py-3.5 px-3 text-right text-rose-600 font-medium tabular-nums">${it.discount > 0 ? '-฿' + MSBStore.formatMoney(it.discount) : '-'}</td>
+                <td class="py-3.5 px-4 text-right font-bold text-navy-900 tabular-nums">฿${MSBStore.formatMoney(lineTotal)}</td>
+                <td class="py-3.5 px-3 text-center">
+                  <button type="button" onclick="removeCartItem(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบรายการ">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        // Mobile Responsive Cards
+        mobileList.innerHTML = cartItems
+          .map((it, idx) => {
+            const lineTotal = Math.max(0, it.qtyPacks * it.pricePerPack - (it.discount || 0));
+            return `
+              <div class="p-4 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-mono text-steel-600">${it.sku} • 1 แพ็ค = ${it.unitsPerPack} ${it.unitName}</div>
+                    <div class="text-sm font-bold text-navy-900 mt-0.5">${it.name}</div>
+                  </div>
+                  <button type="button" onclick="removeCartItem(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <div class="inline-flex items-center rounded-lg border border-[#CEDBE8] bg-white overflow-hidden">
+                    <button type="button" onclick="updateRowQty(${idx}, -1)" class="px-3 py-1 font-bold text-navy-900">−</button>
+                    <span class="px-3 py-1 text-xs font-bold text-navy-900 tabular-nums">${it.qtyPacks} แพ็ค</span>
+                    <button type="button" onclick="updateRowQty(${idx}, 1)" class="px-3 py-1 font-bold text-navy-900">+</button>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[11px] text-slate-500">฿${MSBStore.formatMoney(it.pricePerPack)} / แพ็ค ${it.discount > 0 ? `(ลด ฿${MSBStore.formatInt(it.discount)})` : ''}</div>
+                    <div class="text-sm font-bold text-navy-900 tabular-nums">฿${MSBStore.formatMoney(lineTotal)}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      renderTotals();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function computeBillSummary() {
+      const subtotal = cartItems.reduce((s, i) => s + i.qtyPacks * i.pricePerPack, 0);
+      const lineDiscounts = cartItems.reduce((s, i) => s + (Number(i.discount) || 0), 0);
+      const extraDiscount = Math.max(0, parseFloat(document.getElementById('extra-discount-input').value) || 0);
+      const discountTotal = lineDiscounts + extraDiscount;
+      const netAfterDiscount = Math.max(0, subtotal - discountTotal);
+      const vatCalc = MSBStore.calculateVat(netAfterDiscount, currentVatType);
+
+      return {
+        subtotal,
+        discountTotal,
+        beforeVat: vatCalc.beforeVat,
+        vatAmount: vatCalc.vatAmount,
+        grandTotal: vatCalc.grandTotal
+      };
+    }
+
+    function renderTotals() {
+      const sum = computeBillSummary();
+      const totalPacks = cartItems.reduce((s, i) => s + i.qtyPacks, 0);
+      const meta = MSBStore.DOC_TYPES[currentDocType];
+
+      document.getElementById('sum-subtotal').textContent = '฿' + MSBStore.formatMoney(sum.subtotal);
+      document.getElementById('sum-discount').textContent = '-฿' + MSBStore.formatMoney(sum.discountTotal);
+      document.getElementById('sum-before-vat').textContent = '฿' + MSBStore.formatMoney(sum.beforeVat);
+      document.getElementById('sum-vat').textContent = '฿' + MSBStore.formatMoney(sum.vatAmount);
+      document.getElementById('sum-grand-total').textContent = '฿' + MSBStore.formatMoney(sum.grandTotal);
+      document.getElementById('sum-baht-text').textContent = `(${MSBStore.numberToThaiBaht(sum.grandTotal)})`;
+
+      const vatLabelMap = {
+        EXCLUDE: 'ภาษีมูลค่าเพิ่ม 7% (Exclude)',
+        INCLUDE: 'ภาษีมูลค่าเพิ่ม 7% (Include)',
+        NO_VAT: 'ภาษีมูลค่าเพิ่ม 0% (No VAT)'
+      };
+      document.getElementById('sum-vat-label').textContent = vatLabelMap[currentVatType];
+
+      const impactBox = document.getElementById('stock-impact-box');
+      const impactText = document.getElementById('stock-impact-text');
+      const confirmLabel = document.getElementById('confirm-bill-label');
+
+      if (meta.deductsStock) {
+        impactBox.className = 'rounded-xl p-3 bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2';
+        impactText.textContent = `ระบบจะตัดสต็อกจำนวน ${MSBStore.formatInt(totalPacks)} แพ็ค ออกจากคลังสินค้าอัตโนมัติเมื่อกดยืนยัน`;
+        confirmLabel.textContent = `ยืนยันสร้าง${meta.shortName} & ตัดสต็อก (${totalPacks} แพ็ค)`;
+      } else {
+        impactBox.className = 'rounded-xl p-3 bg-steel-50 border border-steel-200 text-xs text-navy-800 flex items-start gap-2';
+        impactText.textContent = `เอกสารใบเสนอราคาจำนวน ${MSBStore.formatInt(totalPacks)} แพ็ค (จะยังไม่ตัดสต็อกสินค้าจนกว่าจะเปิดบิลจริง)`;
+        confirmLabel.textContent = `ยืนยันสร้างใบเสนอราคา (${totalPacks} แพ็ค)`;
+      }
+    }
+
+    function confirmCreateBill() {
+      if (cartItems.length === 0) {
+        MSBShell.showToast('กรุณาเพิ่มรายการสินค้าอย่างน้อย 1 รายการก่อนยืนยันสร้างบิล', 'error');
+        return;
+      }
+
+      const state = MSBStore.loadState();
+      const cid = document.getElementById('customer-select').value;
+      const customer = state.customers.find((c) => c.id === cid);
+      if (!customer) {
+        MSBShell.showToast('กรุณาเลือกลูกค้า', 'error');
+        return;
+      }
+
+      const sum = computeBillSummary();
+      const result = MSBStore.createBill({
+        docType: currentDocType,
+        docNo: document.getElementById('doc-no-input').value,
+        date: document.getElementById('doc-date-input').value,
+        dueDate: document.getElementById('doc-due-input').value,
+        customerId: customer.id,
+        customerName: customer.company,
+        vatType: currentVatType,
+        items: JSON.parse(JSON.stringify(cartItems)),
+        subtotal: sum.subtotal,
+        discountTotal: sum.discountTotal,
+        beforeVat: sum.beforeVat,
+        vatAmount: sum.vatAmount,
+        grandTotal: sum.grandTotal,
+        note: document.getElementById('bill-note-input').value.trim()
+      });
+
+      if (!result.ok) {
+        MSBShell.showToast(result.error, 'error');
+        return;
+      }
+
+      const meta = MSBStore.DOC_TYPES[currentDocType];
+      MSBShell.showToast(
+        `ออกเอกสาร ${result.bill.docNo} (${meta.shortName}) เรียบร้อย! ${result.bill.stockDeducted ? 'ตัดสต็อกเป็นแพ็คแล้ว' : ''}`,
+        'success'
+      );
+
+      // Reset cart, refresh stock dropdown & doc number & history
+      cartItems = [];
+      document.getElementById('extra-discount-input').value = 0;
+      populateProducts();
+      renderCart();
+      setDocType(currentDocType);
+      renderHistoryTable();
+
+      // Immediately show official document preview modal
+      MSBShell.openBillPreviewModal(result.bill);
+    }
+
+    function renderHistoryTable() {
+      const state = MSBStore.loadState();
+      const filter = document.getElementById('history-filter').value;
+      const list = filter === 'ALL' ? state.bills : state.bills.filter((b) => b.docType === filter);
+      const tbody = document.getElementById('history-tbody');
+
+      const vatMap = {
+        EXCLUDE: '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-steel-100 text-navy-900">Exclude 7%</span>',
+        INCLUDE: '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800">Include 7%</span>',
+        NO_VAT: '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">No VAT</span>'
+      };
+
+      tbody.innerHTML = list
+        .map((b) => {
+          const meta = MSBStore.DOC_TYPES[b.docType] || MSBStore.DOC_TYPES.TAX_INVOICE;
+          const packs = b.items.reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+          return `
+            <tr class="hover:bg-steel-50/50 transition">
+              <td class="py-3.5 px-5">
+                <div class="font-bold text-navy-900 tabular-nums">${b.docNo}</div>
+                <div class="text-[11px] text-slate-400 tabular-nums">${b.date}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <span class="inline-flex px-2.5 py-1 rounded-lg text-[11px] font-semibold ${meta.badgeBg}">${meta.shortName}</span>
+                ${
+                  b.stockDeducted
+                    ? '<div class="text-[10px] text-emerald-700 mt-0.5 font-medium">✓ ตัดสต็อกแล้ว</div>'
+                    : '<div class="text-[10px] text-slate-400 mt-0.5">ยังไม่ตัดสต็อก</div>'
+                }
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="font-semibold text-navy-900 truncate max-w-[260px]">${b.customerName}</div>
+                <div class="text-[11px] text-slate-400">ออกโดย: ${b.createdBy}</div>
+              </td>
+              <td class="py-3.5 px-4 text-center font-semibold text-navy-800 tabular-nums">${MSBStore.formatInt(packs)} แพ็ค</td>
+              <td class="py-3.5 px-4 text-center">${vatMap[b.vatType] || b.vatType}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-navy-900 tabular-nums">฿${MSBStore.formatMoney(b.grandTotal)}</td>
+              <td class="py-3.5 px-5 text-right">
+                <button type="button" onclick="openPreview('${b.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-steel-50 hover:bg-navy-900 hover:text-white border border-steel-200 text-navy-900 text-xs font-semibold transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  <span>พรีวิว / พิมพ์</span>
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openPreview(billId) {
+      const state = MSBStore.loadState();
+      const bill = state.bills.find((b) => b.id === billId);
+      if (bill) MSBShell.openBillPreviewModal(bill);
+    }
+
+    initBilling();
+  </script>
+</body>
+</html>

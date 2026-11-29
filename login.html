@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เข้าสู่ระบบ | Mungkang Stock Billing (MSB)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/tailwind.css" />
+  <link rel="stylesheet" href="assets/msb-theme.css" />
+  <script src="assets/lucide.min.js"></script>
+  <script src="assets/msb-store.js"></script>
+  <script src="assets/msb-shell.js"></script>
+</head>
+<body class="min-h-screen bg-[#F4F7FA] flex flex-col lg:flex-row">
+
+  <!-- Left Brand & System Showcase Panel (Deep Navy & Steel Blue) -->
+  <section class="msb-navy-grid lg:w-[48%] xl:w-[50%] text-white p-7 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+    <!-- Top Logo Header -->
+    <div class="relative z-10 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center shrink-0">
+          <img src="msb_logo.jpg" alt="MSB Logo" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <div class="text-base font-bold tracking-wide text-white">Mungkang Stock Billing</div>
+          <div class="text-xs text-steel-300">บริษัท เจริญทรัพย์มั่งคั่ง จำกัด • ภูเก็ต</div>
+        </div>
+      </div>
+      <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-steel-100">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Cloud System Online
+      </span>
+    </div>
+
+    <!-- Main Value Proposition -->
+    <div class="relative z-10 my-10 lg:my-0">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-steel-500/25 border border-steel-400/35 text-xs font-semibold text-steel-200 mb-5">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+        <span>Enterprise Stationery ERP &amp; Billing Platform</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-bold leading-tight tracking-tight text-white">
+        จัดการสต็อกเป็นแพ็ค<br />
+        <span class="text-steel-300">ออกบิลและคำนวณ VAT แม่นยำ</span>
+      </h1>
+      <p class="mt-4 text-sm sm:text-[15px] text-steel-200/90 max-w-lg leading-relaxed">
+        ระบบบริหารคลังสินค้าเครื่องเขียนและออกเอกสารทางการค้าครบวงจรสำหรับ บริษัท เจริญทรัพย์มั่งคั่ง รองรับสิทธิ์ผู้ใช้งาน 4 แผนก พร้อมรายงานวิเคราะห์เปรียบเทียบยอดขายแบบ Real-time
+      </p>
+
+      <!-- Feature Highlights Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-8">
+        <div class="rounded-xl bg-white/[0.06] border border-white/10 p-4 backdrop-blur-sm">
+          <div class="w-9 h-9 rounded-lg bg-steel-500/30 border border-steel-400/30 flex items-center justify-center text-steel-200 mb-2.5">
+            <i data-lucide="package-check" class="w-4 h-4"></i>
+          </div>
+          <div class="text-sm font-semibold text-white">ตัดสต็อกเป็นแพ็ค &amp; Lot Tracking</div>
+          <div class="text-xs text-steel-300 mt-1">ตัดยอดคงคลังอัตโนมัติทันทีที่เปิดใบส่งสินค้าหรือใบกำกับภาษี</div>
+        </div>
+
+        <div class="rounded-xl bg-white/[0.06] border border-white/10 p-4 backdrop-blur-sm">
+          <div class="w-9 h-9 rounded-lg bg-steel-500/30 border border-steel-400/30 flex items-center justify-center text-steel-200 mb-2.5">
+            <i data-lucide="calculator" class="w-4 h-4"></i>
+          </div>
+          <div class="text-sm font-semibold text-white">รองรับ VAT 3 รูปแบบครบถ้วน</div>
+          <div class="text-xs text-steel-300 mt-1">สลับคำนวณ VAT นอก (Exclude), VAT ใน (Include) และ No VAT</div>
+        </div>
+
+        <div class="rounded-xl bg-white/[0.06] border border-white/10 p-4 backdrop-blur-sm">
+          <div class="w-9 h-9 rounded-lg bg-steel-500/30 border border-steel-400/30 flex items-center justify-center text-steel-200 mb-2.5">
+            <i data-lucide="files" class="w-4 h-4"></i>
+          </div>
+          <div class="text-sm font-semibold text-white">เอกสาร 4 ประเภท รันเลขอัตโนมัติ</div>
+          <div class="text-xs text-steel-300 mt-1">ใบกำกับภาษี (IV), ใบเสนอราคา (QT), ใบส่งของ (DO) และ Invoice</div>
+        </div>
+
+        <div class="rounded-xl bg-white/[0.06] border border-white/10 p-4 backdrop-blur-sm">
+          <div class="w-9 h-9 rounded-lg bg-steel-500/30 border border-steel-400/30 flex items-center justify-center text-steel-200 mb-2.5">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+          </div>
+          <div class="text-sm font-semibold text-white">Compare Report (YoY Analysis)</div>
+          <div class="text-xs text-steel-300 mt-1">เปรียบเทียบยอดขายสินค้าชนิดเดียวกันระหว่างปีนี้กับปีก่อนหน้า</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Metadata -->
+    <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-6 border-t border-white/10 text-xs text-steel-300">
+      <span>512 ถ. ภูเก็ต ต. ตลาดใหญ่ อ. เมืองภูเก็ต จ. ภูเก็ต 83000</span>
+      <span class="font-medium text-steel-200">MSB Web App v2.0</span>
+    </div>
+  </section>
+
+  <!-- Right Authentication Panel -->
+  <section class="flex-1 flex items-center justify-center p-6 sm:p-10 lg:p-14">
+    <div class="w-full max-w-[460px]">
+      <div class="msb-card p-6 sm:p-8">
+        <div class="mb-6">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-steel-600 bg-steel-50 border border-steel-200 px-2.5 py-1 rounded-lg">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            4-Role RBAC Authentication
+          </span>
+          <h2 class="text-2xl font-bold text-navy-900 mt-3">เข้าสู่ระบบ MSB</h2>
+          <p class="text-sm text-slate-500 mt-1">กรอกชื่อผู้ใช้งานและรหัสผ่าน หรือเลือกบทบาททดลองด้านล่าง</p>
+        </div>
+
+        <!-- 4-Role Quick Selector -->
+        <div class="mb-6">
+          <label class="block text-xs font-semibold text-navy-800 mb-2">เลือกแผนก / บทบาททดลองเข้าใช้งาน (คลิกเพื่อกรอกอัตโนมัติ)</label>
+          <div class="grid grid-cols-2 gap-2" id="role-grid">
+            <button type="button" data-role="admin" onclick="selectDemoRole('admin')" class="role-btn text-left p-2.5 rounded-xl border-2 border-navy-900 bg-steel-50 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-navy-900">Admin</span>
+                <i data-lucide="crown" class="w-3.5 h-3.5 text-steel-600"></i>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5 truncate">จัดการระบบทั้งหมด</div>
+            </button>
+            <button type="button" data-role="sale" onclick="selectDemoRole('sale')" class="role-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-steel-400 bg-white transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-navy-900">Sale Marketing</span>
+                <i data-lucide="briefcase" class="w-3.5 h-3.5 text-steel-500"></i>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5 truncate">เสนอราคา / ดูสต็อก</div>
+            </button>
+            <button type="button" data-role="store" onclick="selectDemoRole('store')" class="role-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-steel-400 bg-white transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-navy-900">Store</span>
+                <i data-lucide="warehouse" class="w-3.5 h-3.5 text-steel-500"></i>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5 truncate">รับเข้า Lot / ใบส่งของ</div>
+            </button>
+            <button type="button" data-role="accounting" onclick="selectDemoRole('accounting')" class="role-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-steel-400 bg-white transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-navy-900">Accounting</span>
+                <i data-lucide="receipt" class="w-3.5 h-3.5 text-steel-500"></i>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5 truncate">ใบกำกับภาษี / VAT</div>
+            </button>
+          </div>
+          <div id="role-permission-hint" class="mt-2 px-3 py-2 rounded-lg bg-steel-50 border border-steel-100 text-[11px] text-steel-700">
+            สิทธิ์การใช้งาน: จัดการระบบทั้งหมด • สต็อก • บิลทุกประเภท • รายงาน • Audit Log
+          </div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="email" class="block text-xs font-semibold text-navy-900 mb-1.5">อีเมลผู้ใช้งาน / Username</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="email" type="email" required value="admin@mungkang.co.th"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-steel-500/30 focus:border-steel-600 transition"
+                placeholder="name@mungkang.co.th" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="password" class="block text-xs font-semibold text-navy-900">รหัสผ่าน / Password</label>
+              <button type="button" onclick="alert('กรุณาติดต่อฝ่าย Admin (คุณธนพล) เพื่อรีเซ็ตรหัสผ่าน')" class="text-xs font-medium text-steel-600 hover:text-navy-900">ลืมรหัสผ่าน?</button>
+            </div>
+            <div class="relative">
+              <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="password" type="password" required value="msb@2026"
+                class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-steel-500/30 focus:border-steel-600 transition"
+                placeholder="••••••••" />
+              <button type="button" onclick="togglePassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy-800 p-1">
+                <i id="pwd-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-0.5">
+            <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer">
+              <input type="checkbox" checked class="rounded border-slate-300 text-navy-900 focus:ring-steel-500" />
+              <span>จดจำการเข้าสู่ระบบบนอุปกรณ์นี้</span>
+            </label>
+            <span class="text-slate-400">SSL Encrypted</span>
+          </div>
+
+          <button type="submit" id="login-submit-btn"
+            class="w-full py-3 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-navy-900/20 flex items-center justify-center gap-2 transition">
+            <span>เข้าสู่ระบบ Mungkang Stock Billing</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <!-- Direct Page Jump Shortcuts for UI Mockup Reviewers -->
+        <div class="mt-6 pt-5 border-t border-slate-200">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">ทางลัดเข้าชมแต่ละหน้าจอ (Mockup Navigation)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <a href="overview.html" class="px-2.5 py-1 rounded-lg bg-steel-50 hover:bg-steel-100 text-navy-800 border border-steel-200 text-xs font-medium transition">Overview</a>
+            <a href="billing.html" class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium transition">Billing &amp; Sales ★</a>
+            <a href="stock-product.html" class="px-2.5 py-1 rounded-lg bg-steel-50 hover:bg-steel-100 text-navy-800 border border-steel-200 text-xs font-medium transition">Stock Product</a>
+            <a href="customer-contact.html" class="px-2.5 py-1 rounded-lg bg-steel-50 hover:bg-steel-100 text-navy-800 border border-steel-200 text-xs font-medium transition">Customer &amp; Contact</a>
+            <a href="compare-report.html" class="px-2.5 py-1 rounded-lg bg-steel-50 hover:bg-steel-100 text-navy-800 border border-steel-200 text-xs font-medium transition">Compare Report</a>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-400 mt-5">
+        © 2026 บริษัท เจริญทรัพย์มั่งคั่ง จำกัด • Mungkang Stock Billing (MSB)
+      </p>
+    </div>
+  </section>
+
+  <script>
+    let selectedRole = 'admin';
+
+    function selectDemoRole(roleId) {
+      selectedRole = roleId;
+      const r = MSBStore.ROLES[roleId];
+      document.getElementById('email').value = r.email;
+      document.getElementById('role-permission-hint').textContent = 'สิทธิ์การใช้งาน: ' + r.permissions;
+
+      document.querySelectorAll('.role-btn').forEach((btn) => {
+        if (btn.dataset.role === roleId) {
+          btn.className = 'role-btn text-left p-2.5 rounded-xl border-2 border-navy-900 bg-steel-50 transition';
+        } else {
+          btn.className = 'role-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-steel-400 bg-white transition';
+        }
+      });
+    }
+
+    function togglePassword() {
+      const input = document.getElementById('password');
+      const icon = document.getElementById('pwd-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      MSBStore.setRole(selectedRole);
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>กำลังเข้าสู่ระบบ...</span>';
+      if (window.lucide) lucide.createIcons();
+
+      setTimeout(() => {
+        window.location.href = 'overview.html';
+      }, 450);
+    }
+
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>

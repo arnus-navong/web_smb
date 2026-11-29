@@ -1,0 +1,120 @@
+/* Mungkang Stock Billing (MSB) — Deep Navy & Steel Blue Theme */
+:root {
+  --msb-navy-950: #071426;
+  --msb-navy-900: #0D213D;
+  --msb-navy-800: #143157;
+  --msb-navy-700: #1D4273;
+  --msb-steel-600: #2F5B82;
+  --msb-steel-500: #467395;
+  --msb-steel-400: #6592B4;
+  --msb-steel-100: #E8F0F7;
+  --msb-steel-50: #F3F7FB;
+  --msb-surface: #F4F7FA;
+  --msb-border: #DCE6F0;
+}
+
+html {
+  font-family: 'IBM Plex Sans Thai', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--msb-surface);
+  color: #0F233F;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural grid for Navy hero sections */
+.msb-navy-grid {
+  background-color: #0D213D;
+  background-image:
+    radial-gradient(circle at 82% 18%, rgba(70, 115, 149, 0.35) 0%, transparent 45%),
+    radial-gradient(circle at 12% 85%, rgba(47, 91, 130, 0.28) 0%, transparent 40%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #EDF2F7;
+}
+::-webkit-scrollbar-thumb {
+  background: #B8CADB;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #467395;
+}
+
+/* Sidebar active indicator */
+.nav-link-active {
+  background: linear-gradient(90deg, rgba(70, 115, 149, 0.34) 0%, rgba(70, 115, 149, 0.1) 100%);
+  border-left: 3px solid #7EB4DB;
+  color: #FFFFFF !important;
+}
+
+.nav-link-idle {
+  border-left: 3px solid transparent;
+  color: #B6CBE0;
+}
+.nav-link-idle:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF;
+}
+
+/* Card elevation */
+.msb-card {
+  background: #FFFFFF;
+  border: 1px solid #DCE6F0;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(13, 33, 61, 0.04), 0 4px 12px rgba(13, 33, 61, 0.025);
+}
+
+/* Modal & toast transitions */
+@keyframes msbFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.msb-animate-in {
+  animation: msbFadeUp 0.2s ease-out forwards;
+}
+
+/* Print Stylesheet for Official Thai Tax Invoice / Quotation / Delivery Note */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #msb-print-area,
+  #msb-print-area * {
+    visibility: visible !important;
+  }
+  #msb-print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+    padding: 16px !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

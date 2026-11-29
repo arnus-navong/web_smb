@@ -1,0 +1,14 @@
+{
+  "name": "mungkang-stock-billing-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mungkang Stock Billing (MSB) Interactive UI Mockup",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./assets/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./assets/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "lucide": "^0.468.0",
+    "tailwindcss": "^3.4.17"
+  }
+}

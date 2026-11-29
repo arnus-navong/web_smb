@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compare Report (YoY) | Mungkang Stock Billing (MSB)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/tailwind.css" />
+  <link rel="stylesheet" href="assets/msb-theme.css" />
+  <script src="assets/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="assets/msb-store.js"></script>
+  <script src="assets/msb-shell.js"></script>
+</head>
+<body class="min-h-screen flex bg-[#F4F7FA]">
+  <div id="msb-sidebar-slot"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="msb-topbar-slot"></div>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1480px] w-full mx-auto">
+
+      <!-- Comparison Filter Controls (Date Range + YoY Month + Category) -->
+      <section class="msb-card p-5">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 flex-1">
+            <div>
+              <label class="block text-xs font-bold text-navy-900 mb-1.5">เดือนเปรียบเทียบ (ปีนี้ 2026 vs ปีก่อน 2025)</label>
+              <select id="cmp-month" onchange="refreshCompareReport()" class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2.5 text-sm font-semibold text-navy-900 focus:outline-none focus:border-steel-600">
+                <option value="11" selected>พฤศจิกายน (พ.ย. 2569 vs พ.ย. 2568)</option>
+                <option value="10">ตุลาคม (ต.ค. 2569 vs ต.ค. 2568)</option>
+                <option value="9">กันยายน (ก.ย. 2569 vs ก.ย. 2568)</option>
+                <option value="8">สิงหาคม (ส.ค. 2569 vs ส.ค. 2568)</option>
+                <option value="ALL">สรุปรวมทั้งปี (ม.ค. – ธ.ค.)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-navy-900 mb-1.5">ประเภทสินค้า (ไม่เลือก = ยอดขายรวมทั้งหมด)</label>
+              <select id="cmp-category" onchange="refreshCompareReport()" class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2.5 text-sm text-navy-900 focus:outline-none focus:border-steel-600">
+                <option value="ALL">ยอดขายรวมทุกประเภทสินค้า</option>
+                <option value="อุปกรณ์การเขียน">อุปกรณ์การเขียน</option>
+                <option value="กระดาษและสมุด">กระดาษและสมุด</option>
+                <option value="แฟ้มและอุปกรณ์จัดเก็บ">แฟ้มและอุปกรณ์จัดเก็บ</option>
+                <option value="อุปกรณ์สำนักงาน">อุปกรณ์สำนักงาน</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-navy-900 mb-1.5">ช่วงวันที่เริ่มต้น (Date From)</label>
+              <input id="cmp-date-from" type="date" value="2026-11-01" onchange="refreshCompareReport()" class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2.5 text-sm text-navy-900 tabular-nums focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-navy-900 mb-1.5">ถึงวันที่ (Date To)</label>
+              <input id="cmp-date-to" type="date" value="2026-11-29" onchange="refreshCompareReport()" class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2.5 text-sm text-navy-900 tabular-nums focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="exportCompareCSV()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4 text-steel-300"></i>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparison Delta KPI Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="msb-card p-5 border-t-4 border-t-navy-900">
+          <div class="text-xs font-semibold text-slate-500">ยอดขายปีนี้ (2026)</div>
+          <div class="mt-2 text-2xl font-extrabold text-navy-900 tabular-nums" id="cmp-kpi-2026">฿0.00</div>
+          <div class="mt-2 flex items-center justify-between text-xs">
+            <span class="text-slate-500" id="cmp-kpi-2025-sub">ปีก่อน: ฿0</span>
+            <span id="cmp-kpi-growth" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold">+0.0%</span>
+          </div>
+        </div>
+
+        <div class="msb-card p-5 border-t-4 border-t-steel-500">
+          <div class="text-xs font-semibold text-slate-500">จำนวนแพ็คที่ขายได้ (ปีนี้ vs ปีก่อน)</div>
+          <div class="mt-2 text-2xl font-extrabold text-navy-900 tabular-nums" id="cmp-kpi-packs">0 แพ็ค</div>
+          <div class="mt-2 flex items-center justify-between text-xs">
+            <span class="text-slate-500" id="cmp-kpi-packs-prev">ปีก่อน: 0 แพ็ค</span>
+            <span id="cmp-kpi-packs-growth" class="px-2 py-0.5 rounded-md bg-steel-100 text-navy-900 font-bold">+0.0%</span>
+          </div>
+        </div>
+
+        <div class="msb-card p-5">
+          <div class="text-xs font-semibold text-slate-500">กำไรขั้นต้นโดยประมาณ (Gross Margin)</div>
+          <div class="mt-2 text-2xl font-extrabold text-navy-900 tabular-nums" id="cmp-kpi-profit">฿0.00</div>
+          <div class="mt-2 text-xs text-slate-500" id="cmp-kpi-margin-pct">อัตรากำไรเฉลี่ย ~27.8%</div>
+        </div>
+
+        <div class="msb-card p-5">
+          <div class="text-xs font-semibold text-slate-500">ประมาณการภาษีขาย (Output VAT 7%)</div>
+          <div class="mt-2 text-2xl font-extrabold text-steel-700 tabular-nums" id="cmp-kpi-vat">฿0.00</div>
+          <div class="mt-2 text-xs text-slate-500">คำนวณจากฐานยอดขายช่วงที่เลือก</div>
+        </div>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="msb-card p-5 sm:p-6 xl:col-span-8">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-navy-900">กราฟเปรียบเทียบยอดขายปีนี้ (2026) vs ปีก่อนหน้า (2025)</h3>
+              <p class="text-xs text-slate-500" id="chart-scope-subtitle">แสดงยอดขายรวมทุกประเภทสินค้า (Deep Navy = 2026 • Steel Blue = 2025)</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-steel-50 border border-steel-200 text-xs font-semibold text-navy-900 self-start">YoY Comparison</span>
+          </div>
+          <div class="h-[300px]">
+            <canvas id="compareBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="msb-card p-5 sm:p-6 xl:col-span-4 flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-navy-900">สัดส่วนยอดขายแยกตามหมวดหมู่</h3>
+            <p class="text-xs text-slate-500">วิเคราะห์กลุ่มสินค้าเครื่องเขียนที่เติบโตสูงสุด</p>
+          </div>
+          <div class="h-[220px] flex items-center justify-center">
+            <canvas id="categoryShareChart"></canvas>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1.5">
+            <div class="flex justify-between"><span>กลุ่มเติบโตสูงสุด:</span><strong class="text-navy-900">กระดาษและสมุด (+21.4%)</strong></div>
+            <div class="flex justify-between"><span>สินค้าขายดีอันดับ 1:</span><strong class="text-steel-700">กระดาษ A4 Double A (แพ็ค)</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Same-Product YoY Comparison Table (Responsive) -->
+      <section class="msb-card overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 border-b border-[#DCE6F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-navy-900">ตารางเปรียบเทียบยอดขายสินค้าชนิดเดียวกัน (ปีนี้ vs ปีก่อนหน้าในเดือนเดียวกัน)</h3>
+            <p class="text-xs text-slate-500" id="table-scope-label">เปรียบเทียบราย SKU ทั้งจำนวนแพ็คและมูลค่าขายสุทธิ</p>
+          </div>
+          <span class="text-xs font-semibold text-steel-700 bg-steel-50 border border-steel-200 px-3 py-1 rounded-lg" id="cmp-row-count">0 รายการ</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[880px]">
+            <thead>
+              <tr class="bg-navy-900 text-white text-xs font-semibold">
+                <th class="py-3.5 px-5">รหัส SKU / ชื่อสินค้า</th>
+                <th class="py-3.5 px-4">หมวดหมู่</th>
+                <th class="py-3.5 px-4 text-right">แพ็ค (ปี 2025)</th>
+                <th class="py-3.5 px-4 text-right">แพ็ค (ปี 2026)</th>
+                <th class="py-3.5 px-4 text-right">ยอดขาย 2025 (฿)</th>
+                <th class="py-3.5 px-4 text-right">ยอดขาย 2026 (฿)</th>
+                <th class="py-3.5 px-5 text-right">ผลต่าง YoY (%)</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let compareChart = null;
+    let catChart = null;
+    let latestRows = [];
+
+    const CATEGORY_WEIGHTS = {
+      'กระดาษและสมุด': 0.36,
+      'อุปกรณ์การเขียน': 0.28,
+      'แฟ้มและอุปกรณ์จัดเก็บ': 0.19,
+      'อุปกรณ์สำนักงาน': 0.17
+    };
+
+    // Deterministic product-level YoY baselines for crisp comparison demo
+    const PRODUCT_YOY_BASE = {
+      P001: { p25: 132, p26: 164 },
+      P002: { p25: 245, p26: 312 },
+      P003: { p25: 158, p26: 184 },
+      P004: { p25: 76, p26: 72 },
+      P005: { p25: 44, p26: 58 },
+      P006: { p25: 62, p26: 75 },
+      P007: { p25: 140, p26: 168 },
+      P008: { p25: 94, p26: 108 },
+      P009: { p25: 68, p26: 65 },
+      P010: { p25: 112, p26: 138 }
+    };
+
+    function initComparePage() {
+      MSBShell.renderShell('compare', 'Compare Report (YoY Analysis)', 'เปรียบเทียบยอดขายสินค้าชนิดเดียวกันระหว่างปีนี้กับปีก่อนหน้าในเดือนเดียวกัน พร้อมกรองตามประเภทสินค้า');
+      refreshCompareReport();
+    }
+
+    function refreshCompareReport() {
+      const state = MSBStore.loadState();
+      const monthVal = document.getElementById('cmp-month').value;
+      const catVal = document.getElementById('cmp-category').value;
+
+      const factor = monthVal === 'ALL' ? 11.2 : monthVal === '11' ? 1.0 : monthVal === '10' ? 0.94 : monthVal === '9' ? 0.86 : 0.82;
+      const catWeight = catVal === 'ALL' ? 1 : CATEGORY_WEIGHTS[catVal] || 0.25;
+
+      // Filter products by category
+      const products = catVal === 'ALL' ? state.products : state.products.filter((p) => p.category === catVal);
+
+      // Build product comparison rows (incorporating any newly created bills in current month)
+      latestRows = products.map((p) => {
+        const base = PRODUCT_YOY_BASE[p.id] || { p25: 40, p26: 50 };
+        const extraFromLiveBills = state.bills
+          .filter((b) => b.docType !== 'QUOTATION')
+          .reduce((sum, b) => {
+            const match = b.items.find((it) => it.productId === p.id);
+            return sum + (match ? match.qtyPacks : 0);
+          }, 0);
+
+        const packs2025 = Math.round(base.p25 * factor);
+        const packs2026 = Math.round(base.p26 * factor) + (monthVal === '11' || monthVal === 'ALL' ? Math.round(extraFromLiveBills * 0.25) : 0);
+        const rev2025 = packs2025 * p.pricePerPack;
+        const rev2026 = packs2026 * p.pricePerPack;
+        const profit2026 = packs2026 * Math.max(0, p.pricePerPack - p.costPerPack);
+        const growthPct = rev2025 > 0 ? ((rev2026 - rev2025) / rev2025) * 100 : 100;
+
+        return {
+          sku: p.sku,
+          name: p.name,
+          category: p.category,
+          packs2025,
+          packs2026,
+          rev2025,
+          rev2026,
+          profit2026,
+          growthPct
+        };
+      });
+
+      const sumRev25 = latestRows.reduce((s, r) => s + r.rev2025, 0);
+      const sumRev26 = latestRows.reduce((s, r) => s + r.rev2026, 0);
+      const sumPacks25 = latestRows.reduce((s, r) => s + r.packs2025, 0);
+      const sumPacks26 = latestRows.reduce((s, r) => s + r.packs2026, 0);
+      const sumProfit26 = latestRows.reduce((s, r) => s + r.profit2026, 0);
+
+      const revGrowth = sumRev25 > 0 ? ((sumRev26 - sumRev25) / sumRev25) * 100 : 0;
+      const packGrowth = sumPacks25 > 0 ? ((sumPacks26 - sumPacks25) / sumPacks25) * 100 : 0;
+      const marginPct = sumRev26 > 0 ? (sumProfit26 / sumRev26) * 100 : 0;
+
+      document.getElementById('cmp-kpi-2026').textContent = '฿' + MSBStore.formatMoney(sumRev26);
+      document.getElementById('cmp-kpi-2025-sub').textContent = 'ปีก่อน: ฿' + MSBStore.formatInt(sumRev25);
+      const gEl = document.getElementById('cmp-kpi-growth');
+      gEl.textContent = `${revGrowth >= 0 ? '+' : ''}${revGrowth.toFixed(1)}%`;
+      gEl.className = `px-2 py-0.5 rounded-md font-bold ${revGrowth >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+
+      document.getElementById('cmp-kpi-packs').textContent = `${MSBStore.formatInt(sumPacks26)} แพ็ค`;
+      document.getElementById('cmp-kpi-packs-prev').textContent = `ปีก่อน: ${MSBStore.formatInt(sumPacks25)} แพ็ค`;
+      document.getElementById('cmp-kpi-packs-growth').textContent = `${packGrowth >= 0 ? '+' : ''}${packGrowth.toFixed(1)}%`;
+
+      document.getElementById('cmp-kpi-profit').textContent = '฿' + MSBStore.formatMoney(sumProfit26);
+      document.getElementById('cmp-kpi-margin-pct').textContent = `อัตรากำไรขั้นต้นเฉลี่ย ${marginPct.toFixed(1)}%`;
+      document.getElementById('cmp-kpi-vat').textContent = '฿' + MSBStore.formatMoney(sumRev26 * 0.07);
+
+      const scopeText = catVal === 'ALL' ? 'ยอดขายรวมทุกประเภทสินค้า' : `เฉพาะหมวดหมู่: ${catVal}`;
+      document.getElementById('chart-scope-subtitle').textContent = `${scopeText} (Deep Navy = 2026 • Steel Blue = 2025)`;
+      document.getElementById('table-scope-label').textContent = `เปรียบเทียบราย SKU • ${scopeText}`;
+      document.getElementById('cmp-row-count').textContent = `${latestRows.length} รายการ`;
+
+      renderCompareTable();
+      renderCompareCharts(state.yoyMonthly, catWeight);
+    }
+
+    function renderCompareTable() {
+      const tbody = document.getElementById('compare-tbody');
+      tbody.innerHTML = latestRows
+        .map((r) => {
+          const isUp = r.growthPct >= 0;
+          return `
+            <tr class="hover:bg-steel-50/50 transition">
+              <td class="py-3.5 px-5">
+                <div class="font-bold text-navy-900">${r.name}</div>
+                <div class="text-[11px] font-mono text-steel-600">${r.sku}</div>
+              </td>
+              <td class="py-3.5 px-4 text-xs font-medium text-slate-600">${r.category}</td>
+              <td class="py-3.5 px-4 text-right text-slate-500 tabular-nums">${MSBStore.formatInt(r.packs2025)} แพ็ค</td>
+              <td class="py-3.5 px-4 text-right font-bold text-navy-900 tabular-nums">${MSBStore.formatInt(r.packs2026)} แพ็ค</td>
+              <td class="py-3.5 px-4 text-right text-slate-500 tabular-nums">฿${MSBStore.formatMoney(r.rev2025)}</td>
+              <td class="py-3.5 px-4 text-right font-bold text-navy-900 tabular-nums">฿${MSBStore.formatMoney(r.rev2026)}</td>
+              <td class="py-3.5 px-5 text-right">
+                <span class="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${
+                  isUp ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'
+                }">
+                  ${isUp ? '▲ +' : '▼ '}${r.growthPct.toFixed(1)}%
+                </span>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function renderCompareCharts(monthly, catWeight) {
+      const ctx = document.getElementById('compareBarChart').getContext('2d');
+      if (compareChart) compareChart.destroy();
+      compareChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: monthly.map((m) => m.month),
+          datasets: [
+            {
+              label: 'ปี 2026 (ปีนี้)',
+              data: monthly.map((m) => Math.round(m.y2026 * catWeight)),
+              backgroundColor: '#0D213D',
+              borderRadius: 6
+            },
+            {
+              label: 'ปี 2025 (ปีก่อนหน้า)',
+              data: monthly.map((m) => Math.round(m.y2025 * catWeight)),
+              backgroundColor: '#6592B4',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', align: 'end', labels: { usePointStyle: true, font: { family: 'IBM Plex Sans Thai', size: 12 } } },
+            tooltip: {
+              callbacks: { label: (c) => `${c.dataset.label}: ฿${MSBStore.formatInt(c.raw)}` }
+            }
+          },
+          scales: {
+            y: {
+              grid: { color: '#EDF2F7' },
+              ticks: { callback: (v) => '฿' + Math.round(v / 1000) + 'k' }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById('categoryShareChart').getContext('2d');
+      if (catChart) catChart.destroy();
+      catChart = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(CATEGORY_WEIGHTS),
+          datasets: [
+            {
+              data: Object.values(CATEGORY_WEIGHTS).map((w) => Math.round(w * 100)),
+              backgroundColor: ['#0D213D', '#2F5B82', '#467395', '#92B5D0'],
+              borderColor: '#FFFFFF',
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'IBM Plex Sans Thai', size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function exportCompareCSV() {
+      const headers = ['SKU', 'ชื่อสินค้า', 'หมวดหมู่', 'แพ็ค_2025', 'แพ็ค_2026', 'ยอดขาย_2025_บาท', 'ยอดขาย_2026_บาท', 'เติบโต_YoY_%'];
+      const lines = [headers.join(',')];
+      latestRows.forEach((r) => {
+        lines.push(
+          [
+            r.sku,
+            `"${r.name.replace(/"/g, '""')}"`,
+            `"${r.category}"`,
+            r.packs2025,
+            r.packs2026,
+            r.rev2025.toFixed(2),
+            r.rev2026.toFixed(2),
+            r.growthPct.toFixed(2)
+          ].join(',')
+        );
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MSB_Compare_Report_2026_vs_2025.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      MSBShell.showToast('ดาวน์โหลดไฟล์รายงาน Compare Report (CSV) เรียบร้อยแล้ว', 'success');
+    }
+
+    initComparePage();
+  </script>
+</body>
+</html>
