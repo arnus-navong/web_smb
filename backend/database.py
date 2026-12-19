@@ -13,7 +13,8 @@ from sqlmodel import Session, SQLModel, create_engine
 try:
     from dotenv import load_dotenv
 
-    load_dotenv(Path(__file__).resolve().parent / ".env")
+    if os.getenv("RUNNING_IN_DOCKER") != "1":
+        load_dotenv(Path(__file__).resolve().parent / ".env")
 except ImportError:
     # python-dotenv is optional; falls back to OS environment variables
     pass

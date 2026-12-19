@@ -1,0 +1,72 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: msb_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-msb_root_2026}
+      MYSQL_DATABASE: ${DB_NAME:-msb_db}
+      MYSQL_USER: ${DB_USER:-msb_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-msb_pass_2026}
+      TZ: Asia/Bangkok
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "${MYSQL_HOST_PORT:-3306}:3306"
+    volumes:
+      - msb_mysql_data:/var/lib/mysql
+      - ./backend/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: msb_phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: ${MYSQL_ROOT_PASSWORD:-msb_root_2026}
+      UPLOAD_LIMIT: 64M
+      TZ: Asia/Bangkok
+    ports:
+      - "${PMA_HOST_PORT:-8081}:80"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: msb_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RUNNING_IN_DOCKER: "1"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: ${DB_USER:-msb_user}
+      DB_PASSWORD: ${DB_PASSWORD:-msb_pass_2026}
+      DB_NAME: ${DB_NAME:-msb_db}
+      SQL_ECHO: ${SQL_ECHO:-false}
+      AUTO_SEED: ${AUTO_SEED:-true}
+      UVICORN_RELOAD: ${UVICORN_RELOAD:-true}
+      TZ: Asia/Bangkok
+    ports:
+      - "${APP_HOST_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app/backend
+      - ./frontend:/app/frontend
+
+volumes:
+  msb_mysql_data:
+    name: msb_mysql_data
