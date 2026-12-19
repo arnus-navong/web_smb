@@ -37,11 +37,12 @@ def main() -> None:
         run_seed()
 
     reload_enabled = os.getenv("UVICORN_RELOAD", "false").lower() in ("1", "true", "yes")
-    print(f"[MSB Docker] Starting FastAPI on 0.0.0.0:8000 (reload={reload_enabled})...", flush=True)
+    app_port = int(os.getenv("APP_PORT", "5173"))
+    print(f"[MSB Docker] Starting FastAPI on 0.0.0.0:{app_port} (reload={reload_enabled})...", flush=True)
     uvicorn.run(
         "backend.main:app",
         host="0.0.0.0",
-        port=8000,
+        port=app_port,
         reload=reload_enabled,
         reload_dirs=["/app/backend"] if reload_enabled else None,
     )

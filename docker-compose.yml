@@ -60,9 +60,10 @@ services:
       SQL_ECHO: ${SQL_ECHO:-false}
       AUTO_SEED: ${AUTO_SEED:-true}
       UVICORN_RELOAD: ${UVICORN_RELOAD:-true}
+      APP_PORT: "5173"
       TZ: Asia/Bangkok
     ports:
-      - "${APP_HOST_PORT:-8000}:8000"
+      - "${APP_HOST_PORT:-5173}:5173"
     volumes:
       - ./backend:/app/backend
       - ./frontend:/app/frontend

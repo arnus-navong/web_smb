@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field as PydanticField
 from sqlalchemy import desc, text
@@ -1810,6 +1810,14 @@ STATIC_WEB_DIR = FRONTEND_DIR if (FRONTEND_DIR / "login.html").is_file() else PR
 @app.get("/", include_in_schema=False)
 def root_redirect():
     return RedirectResponse(url="/login.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    logo_path = STATIC_WEB_DIR / "msb_logo.jpg"
+    if logo_path.is_file():
+        return FileResponse(str(logo_path), media_type="image/jpeg")
+    raise HTTPException(status_code=404, detail="Favicon not found")
 
 
 if STATIC_WEB_DIR.is_dir():

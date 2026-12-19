@@ -9,9 +9,9 @@
   const STORAGE_KEY = 'msb_app_state_v2';
   const API_BASE =
     global.location && global.location.protocol && global.location.protocol.startsWith('http')
-      ? global.location.port === '8000'
+      ? global.location.port === '5173' || global.location.port === '8000'
         ? '/api/v1'
-        : 'http://127.0.0.1:8000/api/v1'
+        : 'http://127.0.0.1:5173/api/v1'
       : null;
 
   let backendOnline = false;

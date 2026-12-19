@@ -17,6 +17,6 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY backend /app/backend
 COPY frontend /app/frontend
 
-EXPOSE 8000
+EXPOSE 5173
 
 CMD ["python", "-m", "backend.docker_start"]
