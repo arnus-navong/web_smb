@@ -7,6 +7,174 @@
 
 (function (global) {
   const STORAGE_KEY = 'msb_app_state_v2';
+  const API_BASE =
+    global.location && global.location.protocol && global.location.protocol.startsWith('http')
+      ? global.location.port === '8000'
+        ? '/api/v1'
+        : 'http://127.0.0.1:8000/api/v1'
+      : null;
+
+  let backendOnline = false;
+
+  function apiHeaders() {
+    let actorEmail = 'admin@mungkang.co.th';
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.currentUser && parsed.currentUser.email) {
+          actorEmail = parsed.currentUser.email;
+        }
+      }
+    } catch (_e) {}
+    return {
+      'Content-Type': 'application/json',
+      'X-Actor-Email': actorEmail
+    };
+  }
+
+  async function apiRequest(path, method = 'GET', body = null) {
+    if (!API_BASE) return null;
+    try {
+      const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers: apiHeaders(),
+        body: body !== null ? JSON.stringify(body) : undefined
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, status: res.status, error: data.detail || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์' };
+      }
+      backendOnline = true;
+      return { ok: true, data };
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  async function syncFromServer() {
+    const res = await apiRequest('/state', 'GET');
+    if (!res || !res.ok || !res.data) return { ok: false, offline: true };
+    const current = loadState();
+    const server = res.data;
+    const merged = hydrateState({
+      ...current,
+      products: Array.isArray(server.products) ? server.products : current.products,
+      customers: Array.isArray(server.customers) ? server.customers : current.customers,
+      bills: Array.isArray(server.bills) ? server.bills : current.bills,
+      stockMovements: Array.isArray(server.stockMovements) ? server.stockMovements : current.stockMovements,
+      users: Array.isArray(server.users) ? server.users : current.users,
+      auditLogs: Array.isArray(server.auditLogs) ? server.auditLogs : current.auditLogs,
+      backups: Array.isArray(server.backups) ? server.backups : current.backups
+    });
+    saveState(merged);
+    if (global.dispatchEvent) {
+      global.dispatchEvent(new CustomEvent('msb:synced', { detail: merged }));
+    }
+    return { ok: true, source: server.source || 'xampp_mariadb', state: merged };
+  }
+
+  async function loginWithApi(email, password) {
+    return apiRequest('/auth/login', 'POST', { email, password });
+  }
+
+  async function changeOwnPassword(currentPassword, newPassword) {
+    if (!currentPassword) {
+      return { ok: false, error: 'กรุณากรอกรหัสผ่านเดิม' };
+    }
+    if (!newPassword || newPassword.length < 6) {
+      return { ok: false, error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' };
+    }
+    if (newPassword === currentPassword) {
+      return { ok: false, error: 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม' };
+    }
+
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+
+    if (API_BASE) {
+      const apiRes = await apiRequest('/auth/change-password', 'POST', {
+        email: role.email,
+        current_password: currentPassword,
+        new_password: newPassword
+      });
+      if (apiRes) {
+        if (!apiRes.ok) {
+          return { ok: false, error: apiRes.error || 'ไม่สามารถเปลี่ยนรหัสผ่านได้' };
+        }
+        await syncFromServer();
+        return { ok: true, message: (apiRes.data && apiRes.data.message) || 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว' };
+      }
+    }
+
+    // Offline file:// fallback
+    const idx = state.users.findIndex(
+      (u) => u.email && role.email && u.email.toLowerCase() === role.email.toLowerCase()
+    );
+    if (idx !== -1) {
+      state.users[idx].passwordUpdatedAt = new Date().toISOString().slice(0, 10);
+    }
+    appendAudit(state, 'CHANGE_OWN_PASSWORD', 'auth', `ผู้ใช้งาน ${role.user} (${role.email}) เปลี่ยนรหัสผ่านของตนเอง`, 'info');
+    saveState(state);
+    return { ok: true, message: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว (โหมดออฟไลน์)' };
+  }
+
+  async function updateOwnProfile(profileData) {
+    const cleanName = String(profileData.name || '').trim();
+    const cleanDept = String(profileData.department || '').trim();
+    const cleanPhone = String(profileData.phone || '').trim();
+    if (!cleanName) {
+      return { ok: false, error: 'กรุณากรอกชื่อ-สกุล' };
+    }
+
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+
+    if (API_BASE) {
+      const apiRes = await apiRequest('/auth/profile', 'PATCH', {
+        email: role.email,
+        name: cleanName,
+        department: cleanDept,
+        phone: cleanPhone
+      });
+      if (apiRes) {
+        if (!apiRes.ok) {
+          return { ok: false, error: apiRes.error || 'ไม่สามารถบันทึกข้อมูลส่วนตัวได้' };
+        }
+        const refreshed = await syncFromServer();
+        const latest = (refreshed && refreshed.state) || loadState();
+        latest.currentUser = {
+          ...latest.currentUser,
+          user: cleanName
+        };
+        saveState(latest);
+        return { ok: true, message: (apiRes.data && apiRes.data.message) || 'บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว' };
+      }
+    }
+
+    // Offline file:// fallback
+    state.currentUser = { ...role, user: cleanName };
+    const idx = state.users.findIndex(
+      (u) => u.email && role.email && u.email.toLowerCase() === role.email.toLowerCase()
+    );
+    if (idx !== -1) {
+      state.users[idx].name = cleanName;
+      state.users[idx].department = cleanDept || state.users[idx].department;
+      state.users[idx].phone = cleanPhone;
+    }
+    appendAudit(state, 'UPDATE_OWN_PROFILE', 'auth', `ผู้ใช้งาน ${cleanName} (${role.email}) อัปเดตข้อมูลส่วนตัว`, 'info');
+    saveState(state);
+    return { ok: true, message: 'บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว' };
+  }
+
+  function pushToApi(path, method, payload) {
+    if (!API_BASE) return;
+    apiRequest(path, method, payload).then((res) => {
+      if (res && res.ok) {
+        syncFromServer();
+      }
+    });
+  }
 
   const COMPANY_INFO = {
     name: 'บริษัท เจริญทรัพย์มั่งคั่ง จำกัด',
@@ -29,6 +197,7 @@
       permissions: 'จัดการระบบทั้งหมด • ผู้ใช้และสิทธิ์ • Audit Log • Backup',
       allowedPages: ['overview', 'billing', 'stock', 'customer', 'compare', 'admin'],
       allowedDocTypes: ['TAX_INVOICE', 'QUOTATION', 'DELIVERY_NOTE', 'INVOICE'],
+      allowedReportTabs: ['yoy', 'monthly-sales', 'current-stock', 'monthly-stock'],
       canEditStock: true,
       canReceiveStock: true,
       canEditCustomer: true,
@@ -48,6 +217,7 @@
       permissions: 'เช็คสต็อก • ออกใบเสนอราคา • ดูรายงานยอดขาย',
       allowedPages: ['overview', 'billing', 'stock', 'customer', 'compare'],
       allowedDocTypes: ['QUOTATION'],
+      allowedReportTabs: ['yoy', 'monthly-sales', 'current-stock', 'monthly-stock'],
       canEditStock: false,
       canReceiveStock: false,
       canEditCustomer: true,
@@ -64,9 +234,10 @@
       thaiLabel: 'ฝ่ายคลังสินค้า',
       user: 'คุณสมชาย ภูเก็ตเจริญ',
       email: 'store@mungkang.co.th',
-      permissions: 'รับสินค้าเข้าสต็อก • ระบุล็อต • แจ้งเตือนของใกล้หมด • ออกใบส่งสินค้า',
-      allowedPages: ['overview', 'billing', 'stock', 'customer'],
+      permissions: 'รับสินค้าเข้าสต็อก • ระบุล็อต • แจ้งเตือนของใกล้หมด • ออกใบส่งสินค้า • รายงานสต็อก',
+      allowedPages: ['overview', 'billing', 'stock', 'customer', 'compare'],
       allowedDocTypes: ['DELIVERY_NOTE'],
+      allowedReportTabs: ['current-stock', 'monthly-stock'],
       canEditStock: true,
       canReceiveStock: true,
       canEditCustomer: false,
@@ -86,6 +257,7 @@
       permissions: 'ออกใบเสร็จ/ใบกำกับภาษี • ตรวจสอบ VAT • รายงานยอดขาย',
       allowedPages: ['overview', 'billing', 'customer', 'compare'],
       allowedDocTypes: ['TAX_INVOICE', 'INVOICE'],
+      allowedReportTabs: ['yoy', 'monthly-sales', 'current-stock', 'monthly-stock'],
       canEditStock: false,
       canReceiveStock: false,
       canEditCustomer: true,
@@ -106,8 +278,8 @@
       shortName: 'ใบกำกับภาษี',
       enName: 'TAX INVOICE / RECEIPT',
       deductsStock: true,
-      badgeBg: 'bg-navy-900 text-white',
-      pillClass: 'border-navy-900 bg-navy-900 text-white',
+      badgeBg: 'bg-steel-50 text-navy-900 border border-steel-200',
+      pillClass: 'border-steel-500 bg-steel-50 text-navy-900',
       desc: 'ออกใบกำกับภาษีขายพร้อมตัดสต็อกสินค้าเป็นแพ็คอัตโนมัติ'
     },
     QUOTATION: {
@@ -117,8 +289,8 @@
       shortName: 'ใบเสนอราคา',
       enName: 'QUOTATION',
       deductsStock: false,
-      badgeBg: 'bg-steel-600 text-white',
-      pillClass: 'border-steel-600 bg-steel-600 text-white',
+      badgeBg: 'bg-sky-50 text-sky-700 border border-sky-200',
+      pillClass: 'border-sky-500 bg-sky-50 text-sky-800',
       desc: 'เสนอราคาสินค้าพร้อมคำนวณ VAT (ยังไม่ตัดสต็อกจนกว่าจะเปิดบิลส่งของ/ขาย)'
     },
     DELIVERY_NOTE: {
@@ -128,8 +300,8 @@
       shortName: 'ใบส่งสินค้า',
       enName: 'DELIVERY ORDER',
       deductsStock: true,
-      badgeBg: 'bg-sky-700 text-white',
-      pillClass: 'border-sky-700 bg-sky-700 text-white',
+      badgeBg: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+      pillClass: 'border-emerald-500 bg-emerald-50 text-emerald-800',
       desc: 'จัดส่งสินค้าให้ลูกค้าและตัดสต็อกคลังสินค้าเป็นแพ็คทันที'
     },
     INVOICE: {
@@ -139,8 +311,8 @@
       shortName: 'Invoice',
       enName: 'COMMERCIAL INVOICE',
       deductsStock: true,
-      badgeBg: 'bg-indigo-900 text-white',
-      pillClass: 'border-indigo-900 bg-indigo-900 text-white',
+      badgeBg: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+      pillClass: 'border-indigo-500 bg-indigo-50 text-indigo-800',
       desc: 'ใบวางบิล/ใบแจ้งหนี้เครดิตเทอม พร้อมตัดสต็อกตามจำนวนแพ็คที่ขาย'
     }
   };
@@ -540,21 +712,39 @@
         { month: 'ธ.ค.', mNum: 12, y2025: 515000, y2026: 612000, packs2025: 1020, packs2026: 1210 }
       ],
       users: [
-        { id: 'U001', name: 'คุณธนพล เจริญทรัพย์', email: 'admin@mungkang.co.th', roleId: 'admin', department: 'ผู้บริหาร / IT', status: 'Active', lastLogin: '2026-11-29 09:05' },
-        { id: 'U002', name: 'คุณศิริพร วงศ์สวัสดิ์', email: 'sale@mungkang.co.th', roleId: 'sale', department: 'ฝ่ายขายและการตลาด', status: 'Active', lastLogin: '2026-11-29 09:18' },
-        { id: 'U003', name: 'คุณสมชาย ภูเก็ตเจริญ', email: 'store@mungkang.co.th', roleId: 'store', department: 'ฝ่ายคลังสินค้า', status: 'Active', lastLogin: '2026-11-29 08:42' },
-        { id: 'U004', name: 'คุณพิมพ์ชนก รัตนากูล', email: 'account@mungkang.co.th', roleId: 'accounting', department: 'ฝ่ายบัญชีและการเงิน', status: 'Active', lastLogin: '2026-11-29 09:30' }
+        { id: 'U001', username: 'admin', name: 'คุณธนพล เจริญทรัพย์', email: 'admin@mungkang.co.th', roleId: 'admin', department: 'ผู้บริหาร / IT', is_active: true, status: 'Active', lastLogin: '2026-12-06 09:05', passwordUpdatedAt: '2026-11-01' },
+        { id: 'U002', username: 'sale_marketing', name: 'คุณศิริพร วงศ์สวัสดิ์', email: 'sale@mungkang.co.th', roleId: 'sale', department: 'ฝ่ายขายและการตลาด', is_active: true, status: 'Active', lastLogin: '2026-12-06 09:18', passwordUpdatedAt: '2026-11-01' },
+        { id: 'U003', username: 'store', name: 'คุณสมชาย ภูเก็ตเจริญ', email: 'store@mungkang.co.th', roleId: 'store', department: 'ฝ่ายคลังสินค้า', is_active: true, status: 'Active', lastLogin: '2026-12-06 08:42', passwordUpdatedAt: '2026-11-01' },
+        { id: 'U004', username: 'accounting', name: 'คุณพิมพ์ชนก รัตนากูล', email: 'account@mungkang.co.th', roleId: 'accounting', department: 'ฝ่ายบัญชีและการเงิน', is_active: true, status: 'Active', lastLogin: '2026-12-06 09:30', passwordUpdatedAt: '2026-11-01' }
+      ],
+      customRoles: [
+        {
+          id: 'auditor',
+          label: 'Auditor',
+          thaiLabel: 'ผู้ตรวจสอบภายใน (Custom)',
+          description: 'ตรวจสอบเอกสารภาษี ประวัติสต็อก และรายงานยอดขายแบบอ่านอย่างเดียว',
+          isBuiltIn: false,
+          permissionTags: ['inventory:read', 'document:read', 'reporting:read', 'reporting:export'],
+          permissions: 'เช็คสต็อก • ตรวจสอบเอกสาร • ดูและส่งออกรายงานยอดขาย'
+        }
       ],
       auditLogs: [
-        { id: 'AL001', timestamp: '2026-11-29 10:15', actor: 'คุณพิมพ์ชนก รัตนากูล', role: 'Accounting', module: 'Billing', action: 'CREATE_BILL', detail: 'ออกใบกำกับภาษี IV-202611-014 (฿17,976.00) และตัดสต็อก 35 แพ็ค', level: 'info' },
-        { id: 'AL002', timestamp: '2026-11-28 15:40', actor: 'คุณสมชาย ภูเก็ตเจริญ', role: 'Store', module: 'Billing', action: 'CREATE_DO', detail: 'ออกใบส่งสินค้า DO-202611-021 (40 แพ็ค) ตัดสต็อกเรียบร้อย', level: 'info' },
-        { id: 'AL003', timestamp: '2026-11-28 09:00', actor: 'คุณสมชาย ภูเก็ตเจริญ', role: 'Store', module: 'Stock', action: 'RECEIVE_STOCK', detail: 'รับสินค้าเข้าคลัง STN-PPR-002 +60 แพ็ค (LOT-202611-B2)', level: 'success' },
-        { id: 'AL004', timestamp: '2026-11-27 14:12', actor: 'คุณศิริพร วงศ์สวัสดิ์', role: 'Sale Marketing', module: 'Billing', action: 'CREATE_QT', detail: 'ออกใบเสนอราคา QT-202611-019 (฿11,235.00)', level: 'info' },
-        { id: 'AL005', timestamp: '2026-11-27 08:30', actor: 'คุณธนพล เจริญทรัพย์', role: 'Admin', module: 'Backup', action: 'SYSTEM_BACKUP', detail: 'สำรองฐานข้อมูลระบบอัตโนมัติ (msb-backup-20261127.json)', level: 'success' }
+        { id: 'AL001', timestamp: '2026-12-06 10:15', actor: 'คุณพิมพ์ชนก รัตนากูล', role: 'Accounting', module: 'billing', action: 'CREATE_INVOICE', detail: 'ออกใบกำกับภาษี IV-202612-001 (฿17,976.00 • VAT Exclude 7%)', level: 'success' },
+        { id: 'AL002', timestamp: '2026-12-06 09:42', actor: 'คุณศิริพร วงศ์สวัสดิ์', role: 'Sale Marketing', module: 'reporting', action: 'EXPORT_CSV', detail: 'ส่งออกรายงาน Compare Report YoY (MSB_Compare_Report_2026_vs_2025.csv)', level: 'info' },
+        { id: 'AL003', timestamp: '2026-12-06 09:18', actor: 'คุณศิริพร วงศ์สวัสดิ์', role: 'Sale Marketing', module: 'auth', action: 'USER_LOGIN', detail: 'เข้าสู่ระบบด้วยบัญชี sale@mungkang.co.th (IP 192.168.1.24)', level: 'info' },
+        { id: 'AL004', timestamp: '2026-12-05 16:20', actor: 'คุณสมชาย ภูเก็ตเจริญ', role: 'Store', module: 'document', action: 'CREATE_DO', detail: 'ออกใบส่งสินค้า DO-202612-001 (15 แพ็ค) และตัดสต็อกอัตโนมัติ', level: 'success' },
+        { id: 'AL005', timestamp: '2026-12-05 11:05', actor: 'คุณสมชาย ภูเก็ตเจริญ', role: 'Store', module: 'inventory', action: 'RECEIVE_STOCK', detail: 'รับสินค้าเข้าคลัง STN-PPR-002 +60 แพ็ค (LOT-202612-B2)', level: 'success' },
+        { id: 'AL006', timestamp: '2026-12-04 15:12', actor: 'คุณพิมพ์ชนก รัตนากูล', role: 'Accounting', module: 'document', action: 'VOID_DOCUMENT', detail: 'ยกเลิกใบแจ้งหนี้ร่าง IV-202612-000 เนื่องจากเปลี่ยนที่อยู่สาขาลูกค้า', level: 'warning' },
+        { id: 'AL007', timestamp: '2026-12-04 08:30', actor: 'คุณธนพล เจริญทรัพย์', role: 'Admin', module: 'auth', action: 'SYSTEM_BACKUP', detail: 'สำรองฐานข้อมูลระบบอัตโนมัติ (msb-backup-20261204.json)', level: 'success' }
+      ],
+      systemErrors: [
+        { id: 'ERR001', timestamp: '2026-12-06 09:51', service: 'billing-api', code: '422', type: 'STOCK_INSUFFICIENT', endpoint: 'POST /api/v1/delivery-orders', message: 'คำขอตัดสต็อก STN-WBD-009 (12 แพ็ค) เกินยอดคงเหลือ 5 แพ็ค', status: 'Resolved' },
+        { id: 'ERR002', timestamp: '2026-12-06 08:14', service: 'auth-guard', code: '403', type: 'RBAC_DENIED', endpoint: 'GET /api/v1/admin/audit-logs', message: 'ปฏิเสธสิทธิ์การเข้าถึงจาก Role: sale_marketing', status: 'Resolved' },
+        { id: 'ERR003', timestamp: '2026-12-05 17:40', service: 'mail-worker', code: '504', type: 'SMTP_TIMEOUT', endpoint: 'POST /api/v1/documents/send-email', message: 'เชื่อมต่อ SMTP relay ช้ากว่ากำหนด (Retry สำเร็จในครั้งที่ 2)', status: 'Monitoring' }
       ],
       backups: [
-        { id: 'BK001', filename: 'msb-backup-20261127-0830.json', createdAt: '2026-11-27 08:30', createdBy: 'คุณธนพล เจริญทรัพย์', sizeKb: 42.6, type: 'Auto Daily', note: 'สำรองข้อมูลประจำวันก่อนปิดงวดเดือน พ.ย.' },
-        { id: 'BK002', filename: 'msb-backup-20261120-1800.json', createdAt: '2026-11-20 18:00', createdBy: 'คุณธนพล เจริญทรัพย์', sizeKb: 39.8, type: 'Manual', note: 'สำรองข้อมูลก่อนปรับราคาสินค้าประจำไตรมาส' }
+        { id: 'BK001', filename: 'msb-backup-20261206-0830.json', createdAt: '2026-12-06 08:30', createdBy: 'คุณธนพล เจริญทรัพย์', sizeKb: 45.2, type: 'Auto Daily', note: 'สำรองข้อมูลประจำวันก่อนเปิดรอบขาย' },
+        { id: 'BK002', filename: 'msb-backup-20261201-1800.json', createdAt: '2026-12-01 18:00', createdBy: 'คุณธนพล เจริญทรัพย์', sizeKb: 42.6, type: 'Manual', note: 'สำรองข้อมูลปิดงวดเดือน พ.ย. 2569' }
       ]
     };
   }
@@ -565,9 +755,26 @@
     const roleId = parsed && parsed.currentUser && parsed.currentUser.id && ROLES[parsed.currentUser.id]
       ? parsed.currentUser.id
       : 'admin';
-    state.currentUser = ROLES[roleId];
-    if (!Array.isArray(state.users)) state.users = def.users;
+    state.currentUser = {
+      ...ROLES[roleId],
+      user: (parsed && parsed.currentUser && parsed.currentUser.user) || ROLES[roleId].user,
+      email: (parsed && parsed.currentUser && parsed.currentUser.email) || ROLES[roleId].email
+    };
+    if (!Array.isArray(state.users)) {
+      state.users = def.users;
+    } else {
+      state.users = state.users.map((u, idx) => ({
+        username: u.username || (u.email ? u.email.split('@')[0] : 'user' + (idx + 1)),
+        department: u.department || (ROLES[u.roleId]?.thaiLabel || 'ทั่วไป'),
+        passwordUpdatedAt: u.passwordUpdatedAt || '2026-11-01',
+        ...u,
+        is_active: u.is_active !== undefined ? Boolean(u.is_active) : u.status !== 'Suspended',
+        status: (u.is_active !== undefined ? u.is_active : u.status !== 'Suspended') ? 'Active' : 'Suspended'
+      })).filter((u) => u.roleId !== 'delivery');
+    }
+    if (!Array.isArray(state.customRoles)) state.customRoles = def.customRoles;
     if (!Array.isArray(state.auditLogs)) state.auditLogs = def.auditLogs;
+    if (!Array.isArray(state.systemErrors)) state.systemErrors = def.systemErrors;
     if (!Array.isArray(state.backups)) state.backups = def.backups;
     return state;
   }
@@ -590,6 +797,10 @@
     return loadState().currentUser || ROLES.admin;
   }
 
+  function getAllRoles() {
+    return Object.values(ROLES).map((r) => ({ ...r, isBuiltIn: true }));
+  }
+
   function canAccessPage(pageId, roleObj) {
     const r = roleObj || getCurrentRole();
     return Array.isArray(r.allowedPages) && r.allowedPages.includes(pageId);
@@ -607,7 +818,22 @@
 
   function formatNowStamp() {
     const nowTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-    return `2026-11-29 ${nowTime}`;
+    return `2026-12-06 ${nowTime}`;
+  }
+
+  function normalizeAuditModule(moduleName) {
+    const map = {
+      Auth: 'auth',
+      Stock: 'inventory',
+      Billing: 'billing',
+      Document: 'document',
+      Customer: 'billing',
+      Report: 'reporting',
+      Admin: 'auth',
+      Backup: 'auth'
+    };
+    const key = String(moduleName || 'auth');
+    return map[key] || key.toLowerCase();
   }
 
   function appendAudit(state, action, moduleName, detail, level = 'info') {
@@ -618,7 +844,7 @@
       timestamp: formatNowStamp(),
       actor: role.user,
       role: role.label,
-      module: moduleName,
+      module: normalizeAuditModule(moduleName),
       action,
       detail,
       level
@@ -782,6 +1008,21 @@
       'success'
     );
     saveState(state);
+    pushToApi('/documents', 'POST', {
+      docType: payload.docType,
+      customerId: payload.customerId,
+      date: billDate,
+      dueDate: payload.dueDate || billDate,
+      vatType: payload.vatType,
+      deductStock: shouldDeduct,
+      note: payload.note || '',
+      items: (payload.items || []).map((it) => ({
+        productId: it.productId,
+        qtyPacks: Number(it.qtyPacks) || 1,
+        pricePerPack: Number(it.pricePerPack) || 0,
+        discount: Number(it.discount) || 0
+      }))
+    });
     return { ok: true, bill: newBill };
   }
 
@@ -825,6 +1066,11 @@
       'info'
     );
     saveState(state);
+    pushToApi(`/products/${encodeURIComponent(productId)}/adjust-stock`, 'POST', {
+      deltaPacks: Number(deltaPacks),
+      lot: lot || prod.lot,
+      note: note || ''
+    });
     return { ok: true, product: prod };
   }
 
@@ -866,6 +1112,11 @@
       appendAudit(state, 'ADD_PRODUCT', 'Stock', `เพิ่มสินค้าใหม่ ${created.sku} (${created.stockPacks} แพ็ค • Lot ${created.lot})`, 'success');
     }
     saveState(state);
+    if (productData.id) {
+      pushToApi(`/products/${encodeURIComponent(productData.id)}`, 'PUT', productData);
+    } else {
+      pushToApi('/products', 'POST', productData);
+    }
     return { ok: true };
   }
 
@@ -896,6 +1147,11 @@
       appendAudit(state, 'ADD_CUSTOMER', 'Customer', `เพิ่มลูกค้าใหม่ ${customerData.company}`, 'success');
     }
     saveState(state);
+    if (customerData.id) {
+      pushToApi(`/customers/${encodeURIComponent(customerData.id)}`, 'PUT', customerData);
+    } else {
+      pushToApi('/customers', 'POST', customerData);
+    }
     return { ok: true };
   }
 
@@ -905,26 +1161,63 @@
     if (!role.canManageSystem) {
       return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถจัดการผู้ใช้งานได้' };
     }
+    const allRoles = getAllRoles();
+    const targetRole = allRoles.find((r) => r.id === userData.roleId);
+    const isActive = userData.is_active !== undefined ? Boolean(userData.is_active) : true;
+
     if (userData.id) {
       const idx = state.users.findIndex((u) => u.id === userData.id);
       if (idx !== -1) {
-        state.users[idx] = { ...state.users[idx], ...userData };
-        appendAudit(state, 'UPDATE_USER', 'Admin', `อัปเดตบัญชีผู้ใช้ ${userData.name} (Role: ${ROLES[userData.roleId]?.label || userData.roleId})`, 'info');
+        const nextActive = userData.id === 'U001' ? true : isActive;
+        state.users[idx] = {
+          ...state.users[idx],
+          name: userData.name,
+          username: userData.username || state.users[idx].username,
+          email: userData.email,
+          roleId: userData.roleId,
+          department: userData.department || targetRole?.thaiLabel || state.users[idx].department,
+          is_active: nextActive,
+          status: nextActive ? 'Active' : 'Suspended'
+        };
+        appendAudit(
+          state,
+          'UPDATE_USER',
+          'auth',
+          `แก้ไขบัญชี ${userData.name} (Role: ${targetRole?.label || userData.roleId}, is_active: ${nextActive})`,
+          'info'
+        );
       }
     } else {
+      if (userData.password && userData.password.length < 6) {
+        return { ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' };
+      }
       const nextId = 'U' + String(state.users.length + 1).padStart(3, '0');
       state.users.push({
         id: nextId,
+        username: userData.username || userData.email.split('@')[0],
         name: userData.name,
         email: userData.email,
         roleId: userData.roleId,
-        department: ROLES[userData.roleId]?.thaiLabel || 'ทั่วไป',
-        status: 'Active',
-        lastLogin: 'ยังไม่เคยเข้าสู่ระบบ'
+        department: userData.department || targetRole?.thaiLabel || 'ทั่วไป',
+        is_active: isActive,
+        status: isActive ? 'Active' : 'Suspended',
+        lastLogin: 'ยังไม่เคยเข้าสู่ระบบ',
+        passwordUpdatedAt: new Date().toISOString().slice(0, 10)
       });
-      appendAudit(state, 'CREATE_USER', 'Admin', `สร้างบัญชีผู้ใช้ใหม่ ${userData.name} (${userData.email})`, 'success');
+      appendAudit(
+        state,
+        'CREATE_USER',
+        'auth',
+        `สร้างบัญชีผู้ใช้ใหม่ ${userData.name} (${userData.email}) • Role: ${targetRole?.label || userData.roleId}`,
+        'success'
+      );
     }
     saveState(state);
+    if (userData.id) {
+      pushToApi(`/users/${encodeURIComponent(userData.id)}`, 'PUT', userData);
+    } else {
+      pushToApi('/users', 'POST', userData);
+    }
     return { ok: true };
   }
 
@@ -936,11 +1229,116 @@
     }
     const u = state.users.find((item) => item.id === userId);
     if (!u) return { ok: false, error: 'ไม่พบบัญชีผู้ใช้' };
-    if (u.id === 'U001') return { ok: false, error: 'ไม่สามารถระงับบัญชี Admin หลักได้' };
-    u.status = u.status === 'Active' ? 'Suspended' : 'Active';
-    appendAudit(state, 'TOGGLE_USER', 'Admin', `เปลี่ยนสถานะผู้ใช้ ${u.name} เป็น ${u.status}`, 'warning');
+    if (u.id === 'U001') return { ok: false, error: 'ไม่สามารถปิดสถานะบัญชี Admin หลักได้' };
+    u.is_active = !u.is_active;
+    u.status = u.is_active ? 'Active' : 'Suspended';
+    appendAudit(state, 'TOGGLE_IS_ACTIVE', 'auth', `เปลี่ยนสถานะ is_active ของ ${u.name} เป็น ${u.is_active ? 'true (เปิดใช้งาน)' : 'false (ระงับ)'}`, 'warning');
     saveState(state);
+    pushToApi(`/users/${encodeURIComponent(userId)}/toggle-active`, 'PATCH', {});
     return { ok: true, user: u };
+  }
+
+  function resetUserPassword(userId, newPassword) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถรีเซ็ตรหัสผ่านได้' };
+    }
+    const u = state.users.find((item) => item.id === userId);
+    if (!u) return { ok: false, error: 'ไม่พบบัญชีผู้ใช้' };
+    if (!newPassword || newPassword.length < 6) {
+      return { ok: false, error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' };
+    }
+    u.passwordUpdatedAt = '2026-12-06';
+    appendAudit(state, 'RESET_PASSWORD', 'auth', `รีเซ็ตรหัสผ่านบัญชี ${u.name} (${u.email}) เรียบร้อยแล้ว`, 'warning');
+    saveState(state);
+    pushToApi(`/users/${encodeURIComponent(userId)}/reset-password`, 'POST', { new_password: newPassword });
+    return { ok: true, user: u };
+  }
+
+  function deleteUser(userId) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถลบบัญชีผู้ใช้ได้' };
+    }
+    const idx = state.users.findIndex((item) => item.id === userId);
+    if (idx === -1) return { ok: false, error: 'ไม่พบบัญชีผู้ใช้' };
+    const target = state.users[idx];
+    if (target.id === 'U001') {
+      return { ok: false, error: 'ไม่สามารถลบบัญชี Admin หลักของระบบได้' };
+    }
+    if (role.email && target.email && role.email.toLowerCase() === target.email.toLowerCase()) {
+      return { ok: false, error: 'ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้' };
+    }
+    state.users.splice(idx, 1);
+    appendAudit(state, 'DELETE_USER', 'auth', `ลบบัญชีผู้ใช้ ${target.name} (${target.email}) ออกจากระบบ`, 'warning');
+    saveState(state);
+    pushToApi(`/users/${encodeURIComponent(userId)}`, 'DELETE', null);
+    return { ok: true, user: target };
+  }
+
+  function saveCustomRole(roleData) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถสร้างหรือแก้ไข Role ได้' };
+    }
+    const slug = String(roleData.id || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, '_');
+    if (!slug) return { ok: false, error: 'กรุณาระบุรหัส Role (ภาษาอังกฤษ เช่น auditor)' };
+    if (ROLES[slug]) return { ok: false, error: `ไม่สามารถใช้รหัส "${slug}" ซ้ำกับ Role หลักของระบบได้` };
+
+    if (!Array.isArray(state.customRoles)) state.customRoles = [];
+    const idx = state.customRoles.findIndex((r) => r.id === slug);
+    const payload = {
+      id: slug,
+      label: roleData.label.trim(),
+      thaiLabel: roleData.thaiLabel.trim() || roleData.label.trim(),
+      description: roleData.description.trim() || '',
+      permissionTags: Array.isArray(roleData.permissionTags) ? roleData.permissionTags : [],
+      permissions: roleData.permissionsSummary || roleData.description.trim() || 'กำหนดสิทธิ์เฉพาะแผนก',
+      isBuiltIn: false
+    };
+
+    if (idx !== -1) {
+      state.customRoles[idx] = payload;
+      appendAudit(state, 'UPDATE_ROLE', 'auth', `อัปเดตสิทธิ์ Role "${payload.label}" (${slug}) จำนวน ${payload.permissionTags.length} สิทธิ์`, 'info');
+    } else {
+      state.customRoles.push(payload);
+      appendAudit(state, 'CREATE_ROLE', 'auth', `สร้าง Role ใหม่ "${payload.label}" (${slug}) จำนวน ${payload.permissionTags.length} สิทธิ์`, 'success');
+    }
+    saveState(state);
+    return { ok: true, role: payload };
+  }
+
+  function deleteCustomRole(roleId) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะ Admin เท่านั้นที่สามารถลบ Role ได้' };
+    }
+    if (ROLES[roleId]) return { ok: false, error: 'ไม่สามารถลบ Role หลักทั้ง 4 ของระบบได้' };
+    const inUse = state.users.some((u) => u.roleId === roleId);
+    if (inUse) return { ok: false, error: 'ไม่สามารถลบ Role นี้ได้ เนื่องจากยังมีบัญชีผู้ใช้งานผูกอยู่' };
+    state.customRoles = (state.customRoles || []).filter((r) => r.id !== roleId);
+    appendAudit(state, 'DELETE_ROLE', 'auth', `ลบ Custom Role "${roleId}" ออกจากระบบ`, 'warning');
+    saveState(state);
+    return { ok: true };
+  }
+
+  function resolveSystemError(errorId) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canManageSystem) return { ok: false, error: 'เฉพาะ Admin เท่านั้น' };
+    const err = (state.systemErrors || []).find((e) => e.id === errorId);
+    if (!err) return { ok: false, error: 'ไม่พบรายการข้อผิดพลาด' };
+    err.status = 'Resolved';
+    appendAudit(state, 'RESOLVE_ERROR', 'auth', `ปิดสถานะข้อผิดพลาดระบบ ${err.type} (${err.endpoint})`, 'info');
+    saveState(state);
+    return { ok: true };
   }
 
   function createBackup(note) {
@@ -966,6 +1364,7 @@
     state.backups.unshift(record);
     appendAudit(state, 'SYSTEM_BACKUP', 'Backup', `สร้างไฟล์สำรองข้อมูล ${filename} (${sizeKb} KB)`, 'success');
     saveState(state);
+    pushToApi('/backups', 'POST', { filename, sizeKb, note: record.note });
     return { ok: true, record, json: JSON.stringify(state, null, 2) };
   }
 
@@ -990,18 +1389,22 @@
     }
   }
 
-  function setRole(roleId, reason) {
+  function setRole(roleId, reason, userOverride) {
     const state = loadState();
     if (ROLES[roleId]) {
       const prevLabel = state.currentUser ? state.currentUser.label : '-';
-      state.currentUser = ROLES[roleId];
+      state.currentUser = {
+        ...ROLES[roleId],
+        user: (userOverride && (userOverride.name || userOverride.user)) || ROLES[roleId].user,
+        email: (userOverride && userOverride.email) || ROLES[roleId].email
+      };
       appendAudit(
         state,
         reason === 'login' ? 'USER_LOGIN' : 'SWITCH_ROLE',
         'Auth',
         reason === 'login'
-          ? `เข้าสู่ระบบด้วยสิทธิ์ ${ROLES[roleId].label} (${ROLES[roleId].email})`
-          : `สลับบทบาทจาก ${prevLabel} เป็น ${ROLES[roleId].label}`,
+          ? `เข้าสู่ระบบด้วยสิทธิ์ ${state.currentUser.label} (${state.currentUser.email})`
+          : `สลับบทบาทจาก ${prevLabel} เป็น ${state.currentUser.label}`,
         'info'
       );
       saveState(state);
@@ -1076,13 +1479,20 @@
   }
 
   global.MSBStore = {
+    API_BASE,
     COMPANY_INFO,
     ROLES,
     DOC_TYPES,
+    isBackendOnline: () => backendOnline,
+    syncFromServer,
+    loginWithApi,
+    changeOwnPassword,
+    updateOwnProfile,
     loadState,
     saveState,
     resetState,
     getCurrentRole,
+    getAllRoles,
     canAccessPage,
     canUseDocType,
     hasPermission,
@@ -1095,6 +1505,11 @@
     saveCustomer,
     saveUser,
     toggleUserStatus,
+    resetUserPassword,
+    deleteUser,
+    saveCustomRole,
+    deleteCustomRole,
+    resolveSystemError,
     createBackup,
     restoreBackup,
     setRole,
@@ -1102,4 +1517,11 @@
     formatInt,
     numberToThaiBaht
   };
+
+  // Auto-sync live data from FastAPI + XAMPP MariaDB in the background when served via HTTP
+  if (API_BASE && global.addEventListener) {
+    global.addEventListener('DOMContentLoaded', () => {
+      syncFromServer();
+    });
+  }
 })(window);

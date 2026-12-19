@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Product | Mungkang Stock Billing (MSB)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/tailwind.css?v=20261219" />
+  <link rel="stylesheet" href="assets/msb-theme.css" />
+  <script src="assets/lucide.min.js"></script>
+  <script src="assets/msb-store.js?v=20261219"></script>
+  <script src="assets/msb-shell.js?v=20261219"></script>
+</head>
+<body class="min-h-screen flex bg-[#F8FAFC]">
+  <div id="msb-sidebar-slot"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="msb-topbar-slot"></div>
+
+    <main class="flex-1 p-5 sm:p-6 lg:p-8 space-y-6 max-w-[1400px] w-full mx-auto">
+
+      <!-- Role Context / Low-Stock Alert Slot -->
+      <div id="stock-role-banner" class="hidden"></div>
+
+      <!-- Inventory KPI Strip -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div class="msb-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">รายการสินค้าทั้งหมด (SKU)</span>
+            <div class="w-9 h-9 rounded-xl bg-steel-50 text-steel-600 flex items-center justify-center">
+              <i data-lucide="boxes" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="stk-kpi-sku">0 รายการ</div>
+          <div class="mt-1 text-xs text-slate-400">แยกตามหมวดหมู่เครื่องเขียน &amp; Lot</div>
+        </div>
+
+        <div class="msb-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">ยอดคงคลังพร้อมขายรวม</span>
+            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="package" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="stk-kpi-packs">0 แพ็ค</div>
+          <div class="mt-1 text-xs text-slate-400" id="stk-kpi-units">เทียบเท่ารวม 0 ชิ้นย่อย</div>
+        </div>
+
+        <div class="msb-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">มูลค่าสินค้าคงคลัง (ราคาขาย)</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="stk-kpi-value">฿0.00</div>
+          <div class="mt-1 text-xs text-slate-400" id="stk-kpi-cost">มูลค่าต้นทุน: ฿0.00</div>
+        </div>
+
+        <div class="msb-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">สินค้าต่ำกว่าจุดสั่งซื้อ</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-2.5 text-2xl font-bold text-amber-600 tabular-nums" id="stk-kpi-low">0 รายการ</div>
+          <div class="mt-1 text-xs text-slate-400">ควรรับเข้าคลังพร้อมระบุ Lot ใหม่</div>
+        </div>
+      </section>
+
+      <!-- Toolbar & View Tabs -->
+      <section class="msb-card p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Mode Tabs -->
+          <div class="inline-flex rounded-xl bg-steel-50 p-1 border border-steel-200 self-start">
+            <button type="button" id="tab-inventory" onclick="switchStockTab('inventory')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-navy-900 text-white transition">
+              คลังสินค้าปัจจุบัน (Stock)
+            </button>
+            <button type="button" id="tab-movements" onclick="switchStockTab('movements')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition">
+              ประวัติรับเข้า / ตัดสต็อกแพ็ค
+            </button>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2" id="stock-action-bar">
+            <button id="btn-add-product" type="button" onclick="openProductModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4 text-steel-300"></i>
+              <span>เพิ่มสินค้าใหม่ (ระบุ Lot)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters (visible in inventory tab) -->
+        <div id="inventory-filters" class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-5 relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="stock-search" type="text" oninput="renderInventoryTable()" placeholder="ค้นหาชื่อสินค้า, รหัส SKU, เลข Lot..."
+              class="w-full pl-10 pr-4 py-2 rounded-xl border border-[#CEDBE8] text-sm text-navy-900 focus:outline-none focus:border-steel-600" />
+          </div>
+          <div class="sm:col-span-4">
+            <select id="stock-category-filter" onchange="renderInventoryTable()" class="w-full py-2 px-3 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 focus:outline-none focus:border-steel-600">
+              <option value="ALL">ทุกหมวดหมู่สินค้าเครื่องเขียน</option>
+              <option value="อุปกรณ์การเขียน">อุปกรณ์การเขียน</option>
+              <option value="กระดาษและสมุด">กระดาษและสมุด</option>
+              <option value="แฟ้มและอุปกรณ์จัดเก็บ">แฟ้มและอุปกรณ์จัดเก็บ</option>
+              <option value="อุปกรณ์สำนักงาน">อุปกรณ์สำนักงาน</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <select id="stock-status-filter" onchange="renderRoleBanner(); renderInventoryTable();" class="w-full py-2 px-3 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 focus:outline-none focus:border-steel-600">
+              <option value="ALL">ทุกสถานะสต็อก</option>
+              <option value="OK">สต็อกปกติ</option>
+              <option value="LOW">ใกล้หมด (ต่ำกว่าเกณฑ์)</option>
+              <option value="OUT">หมดสต็อก (0 แพ็ค)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inventory Table Panel -->
+      <section id="panel-inventory" class="msb-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="msb-table w-full text-left border-collapse min-w-[920px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs font-semibold border-b border-[#E6EEF5]">
+                <th class="py-3.5 px-5">รหัส SKU / ชื่อสินค้า</th>
+                <th class="py-3.5 px-4">หมวดหมู่ &amp; Lot</th>
+                <th class="py-3.5 px-4 text-center">ขนาดบรรจุ</th>
+                <th class="py-3.5 px-4 text-right">คงเหลือ (แพ็ค)</th>
+                <th class="py-3.5 px-4 text-right">ต้นทุน / ราคาขาย</th>
+                <th class="py-3.5 px-4 text-center">สถานะ</th>
+                <th class="py-3.5 px-5 text-right">รับเข้า / แก้ไข</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Stock Movement Log Panel -->
+      <section id="panel-movements" class="hidden msb-card overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#DCE6F0] flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-navy-900">ประวัติการเคลื่อนไหวสต็อก (Stock Movement Ledger)</h3>
+            <p class="text-xs text-slate-500">บันทึกการรับเข้าคลัง (IN) และการตัดสต็อกอัตโนมัติเป็นแพ็คจากหน้า Billing (OUT)</p>
+          </div>
+          <span class="text-xs font-semibold text-steel-700 bg-steel-50 px-3 py-1 rounded-lg border border-steel-200" id="movement-count-badge">0 รายการ</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-steel-50 text-navy-800 text-xs font-semibold border-b border-[#DCE6F0]">
+                <th class="py-3 px-5">วัน-เวลา</th>
+                <th class="py-3 px-4">สินค้า / รหัส / Lot</th>
+                <th class="py-3 px-4 text-center">ประเภท</th>
+                <th class="py-3 px-4 text-right">จำนวน (แพ็ค)</th>
+                <th class="py-3 px-4">เอกสารอ้างอิง</th>
+                <th class="py-3 px-5">ผู้ดำเนินการ / หมายเหตุ</th>
+              </tr>
+            </thead>
+            <tbody id="movements-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Product Modal -->
+  <div id="product-modal" class="hidden fixed inset-0 z-[80] bg-navy-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-steel-200">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-bold" id="product-modal-title">เพิ่มสินค้าเครื่องเขียนใหม่</h3>
+        <button onclick="closeProductModal()" class="p-1 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveProduct(event)" class="p-6 space-y-4">
+        <input type="hidden" id="pm-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">รหัสสินค้า (SKU) *</label>
+            <input id="pm-sku" required placeholder="STN-NEW-011" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm font-mono focus:outline-none focus:border-steel-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">งวด / ล็อตสินค้า (Lot/Batch) *</label>
+            <input id="pm-lot" required placeholder="LOT-202611-Z1" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm font-mono focus:outline-none focus:border-steel-600" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-navy-900 mb-1">ชื่อสินค้า *</label>
+          <input id="pm-name" required placeholder="เช่น กาวแท่ง UHU 21 กรัม" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm focus:outline-none focus:border-steel-600" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">หมวดหมู่</label>
+            <select id="pm-category" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm bg-white focus:outline-none">
+              <option>อุปกรณ์การเขียน</option>
+              <option>กระดาษและสมุด</option>
+              <option>แฟ้มและอุปกรณ์จัดเก็บ</option>
+              <option>อุปกรณ์สำนักงาน</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">จำนวนชิ้น / 1 แพ็ค *</label>
+            <input id="pm-units" type="number" min="1" required value="12" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm tabular-nums focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">หน่วยย่อย *</label>
+            <input id="pm-unitname" required value="ชิ้น" placeholder="ด้าม / เล่ม / กล่อง" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">สต็อก (แพ็ค) *</label>
+            <input id="pm-stock" type="number" min="0" required value="30" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm tabular-nums focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">จุดสั่งซื้อ (แพ็ค)</label>
+            <input id="pm-reorder" type="number" min="1" required value="10" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm tabular-nums focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">ต้นทุน/แพ็ค (฿)</label>
+            <input id="pm-cost" type="number" min="0" required value="180" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm tabular-nums focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">ราคาขาย/แพ็ค (฿)</label>
+            <input id="pm-price" type="number" min="0" required value="260" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm tabular-nums focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold shadow-sm">บันทึกข้อมูลสินค้า</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Restock / Adjust Modal -->
+  <div id="restock-modal" class="hidden fixed inset-0 z-[80] bg-navy-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-steel-200">
+      <div class="px-6 py-4 bg-steel-700 text-white flex items-center justify-between">
+        <h3 class="text-base font-bold">รับสินค้าเข้าคลัง / ปรับยอดแพ็ค</h3>
+        <button onclick="closeRestockModal()" class="p-1 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleRestockSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="rs-id" />
+        <div class="p-3 rounded-xl bg-steel-50 border border-steel-200">
+          <div class="text-sm font-bold text-navy-900" id="rs-name">-</div>
+          <div class="text-xs text-steel-700 mt-0.5" id="rs-current">คงเหลือปัจจุบัน: 0 แพ็ค</div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">ประเภทรายการ</label>
+            <select id="rs-mode" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm bg-white">
+              <option value="IN">รับเข้าคลัง (+ แพ็ค)</option>
+              <option value="OUT">ปรับลดสต็อก (− แพ็ค)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">จำนวน (แพ็ค) *</label>
+            <input id="rs-qty" type="number" min="1" required value="25" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm font-bold tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-navy-900 mb-1">อัปเดตงวด / ล็อตสินค้า (Lot)</label>
+          <input id="rs-lot" required class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-navy-900 mb-1">หมายเหตุ</label>
+          <input id="rs-note" value="รับสินค้าเข้าสต็อกประจำงวด" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeRestockModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold">ยืนยันปรับสต็อก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function initStockPage() {
+      const role = MSBStore.getCurrentRole();
+      const subtitle = role.canEditStock
+        ? 'จัดการคลังสินค้าเครื่องเขียนแบบแพ็ค รับสินค้าเข้า ระบุ Lot/Batch และแจ้งเตือนของใกล้หมด'
+        : 'ตรวจสอบยอดสต็อกสินค้าคงเหลือแบบแพ็คและเลข Lot (โหมดเช็คสต็อก • ดูอย่างเดียว)';
+      MSBShell.renderShell('stock', 'Stock Product Management', subtitle);
+      if (!MSBShell.guardPage('stock')) return;
+
+      if (!role.canEditStock) {
+        const bar = document.getElementById('stock-action-bar');
+        if (bar) {
+          bar.innerHTML = `
+            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-steel-50 border border-steel-200 text-xs font-semibold text-steel-700">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              <span>โหมดเช็คสต็อก (${role.label} • ดูอย่างเดียว)</span>
+            </span>
+          `;
+        }
+      }
+
+      renderRoleBanner();
+      renderKPIs();
+      renderInventoryTable();
+      renderMovementsTable();
+    }
+
+    function renderRoleBanner() {
+      const state = MSBStore.loadState();
+      const role = MSBStore.getCurrentRole();
+      const banner = document.getElementById('stock-role-banner');
+      if (!banner) return;
+
+      const lowItems = state.products.filter((p) => p.stockPacks <= p.reorderPacks);
+      const isFilteringLow = document.getElementById('stock-status-filter')?.value === 'LOW';
+      if (role.canReceiveStock && lowItems.length > 0) {
+        banner.className = 'rounded-2xl bg-amber-50 border border-amber-300 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        banner.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-amber-950">แจ้งเตือนของใกล้หมดสต็อก ${lowItems.length} รายการ (ต่ำกว่าจุดสั่งซื้อ)</div>
+              <div class="text-xs text-amber-800 mt-0.5">${lowItems.map((p) => `${p.sku} (${p.stockPacks} แพ็ค)`).join(' • ')}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-toggle-low-stock" type="button" onclick="filterLowStockQuick()" class="${
+              isFilteringLow
+                ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition'
+                : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition'
+            }">
+              <i data-lucide="${isFilteringLow ? 'rotate-ccw' : 'filter'}" class="w-3.5 h-3.5"></i>
+              <span>${isFilteringLow ? 'แสดงสินค้าทั้งหมด' : 'กรองเฉพาะของใกล้หมด'}</span>
+            </button>
+          </div>
+        `;
+      } else {
+        banner.className = 'hidden';
+        banner.innerHTML = '';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function filterLowStockQuick() {
+      switchStockTab('inventory');
+      const filterSel = document.getElementById('stock-status-filter');
+      filterSel.value = filterSel.value === 'LOW' ? 'ALL' : 'LOW';
+      renderRoleBanner();
+      renderInventoryTable();
+    }
+
+    function renderKPIs() {
+      const state = MSBStore.loadState();
+      const totalPacks = state.products.reduce((s, p) => s + p.stockPacks, 0);
+      const totalUnits = state.products.reduce((s, p) => s + p.stockPacks * p.unitsPerPack, 0);
+      const totalVal = state.products.reduce((s, p) => s + p.stockPacks * p.pricePerPack, 0);
+      const totalCost = state.products.reduce((s, p) => s + p.stockPacks * p.costPerPack, 0);
+      const lowCount = state.products.filter((p) => p.stockPacks <= p.reorderPacks).length;
+
+      document.getElementById('stk-kpi-sku').textContent = `${state.products.length} รายการ`;
+      document.getElementById('stk-kpi-packs').textContent = `${MSBStore.formatInt(totalPacks)} แพ็ค`;
+      document.getElementById('stk-kpi-units').textContent = `เทียบเท่ารวม ${MSBStore.formatInt(totalUnits)} ชิ้นย่อย`;
+      document.getElementById('stk-kpi-value').textContent = '฿' + MSBStore.formatMoney(totalVal);
+      document.getElementById('stk-kpi-cost').textContent = `มูลค่าต้นทุน: ฿${MSBStore.formatMoney(totalCost)}`;
+      document.getElementById('stk-kpi-low').textContent = `${lowCount} รายการ`;
+    }
+
+    function switchStockTab(tab) {
+      const btnInv = document.getElementById('tab-inventory');
+      const btnMov = document.getElementById('tab-movements');
+      const pInv = document.getElementById('panel-inventory');
+      const pMov = document.getElementById('panel-movements');
+      const filters = document.getElementById('inventory-filters');
+
+      if (tab === 'inventory') {
+        btnInv.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-navy-900 text-white transition';
+        btnMov.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition';
+        pInv.classList.remove('hidden');
+        filters.classList.remove('hidden');
+        pMov.classList.add('hidden');
+      } else {
+        btnMov.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-navy-900 text-white transition';
+        btnInv.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition';
+        pMov.classList.remove('hidden');
+        pInv.classList.add('hidden');
+        filters.classList.add('hidden');
+        renderMovementsTable();
+      }
+    }
+
+    function renderInventoryTable() {
+      const state = MSBStore.loadState();
+      const q = document.getElementById('stock-search').value.trim().toLowerCase();
+      const cat = document.getElementById('stock-category-filter').value;
+      const st = document.getElementById('stock-status-filter').value;
+
+      const filtered = state.products.filter((p) => {
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.lot.toLowerCase().includes(q);
+        const matchCat = cat === 'ALL' || p.category === cat;
+        const statusCode = p.stockPacks === 0 ? 'OUT' : p.stockPacks <= p.reorderPacks ? 'LOW' : 'OK';
+        const matchSt = st === 'ALL' || statusCode === st;
+        return matchQ && matchCat && matchSt;
+      });
+
+      const tbody = document.getElementById('inventory-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-sm">ไม่พบรายการสินค้าที่ตรงกับเงื่อนไขการค้นหา</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((p) => {
+          const isOut = p.stockPacks === 0;
+          const isLow = p.stockPacks > 0 && p.stockPacks <= p.reorderPacks;
+          const statusHtml = isOut
+            ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">หมดสต็อก</span>'
+            : isLow
+            ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">ใกล้หมด</span>'
+            : '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">พร้อมขาย</span>';
+
+          const barPct = Math.min(100, Math.round((p.stockPacks / Math.max(1, p.reorderPacks * 4)) * 100));
+          const barColor = isOut ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-steel-600';
+
+          return `
+            <tr class="hover:bg-steel-50/50 transition">
+              <td class="py-3.5 px-5">
+                <div class="font-bold text-navy-900">${p.name}</div>
+                <div class="text-[11px] font-mono text-steel-600 mt-0.5">${p.sku} • อัปเดต ${p.updatedAt}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="text-xs font-semibold text-navy-800">${p.category}</div>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded bg-steel-50 border border-steel-200 text-[11px] font-mono text-steel-700">${p.lot}</span>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-navy-900">1 แพ็ค = ${p.unitsPerPack} ${p.unitName}</span>
+              </td>
+              <td class="py-3.5 px-4 text-right">
+                <div class="font-extrabold text-base tabular-nums ${isOut ? 'text-rose-600' : isLow ? 'text-amber-600' : 'text-navy-900'}">
+                  ${MSBStore.formatInt(p.stockPacks)} <span class="text-xs font-medium">แพ็ค</span>
+                </div>
+                <div class="w-24 ml-auto h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1">
+                  <div class="h-full ${barColor}" style="width:${barPct}%"></div>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">(${MSBStore.formatInt(p.stockPacks * p.unitsPerPack)} ${p.unitName} • เกณฑ์ ${p.reorderPacks})</div>
+              </td>
+              <td class="py-3.5 px-4 text-right tabular-nums">
+                <div class="font-bold text-navy-900">฿${MSBStore.formatMoney(p.pricePerPack)}</div>
+                <div class="text-[11px] text-slate-400">ทุน ฿${MSBStore.formatMoney(p.costPerPack)}</div>
+              </td>
+              <td class="py-3.5 px-4 text-center">${statusHtml}</td>
+              <td class="py-3.5 px-5 text-right">
+                ${
+                  MSBStore.hasPermission('canReceiveStock')
+                    ? `<div class="inline-flex items-center gap-1.5">
+                        <button onclick="openRestockModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold transition">
+                          ± แพ็ค
+                        </button>
+                        <button onclick="openProductModal('${p.id}')" class="p-1.5 rounded-lg border border-steel-200 hover:bg-steel-50 text-navy-800 transition" title="แก้ไขสินค้า">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>`
+                    : `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                        <i data-lucide="lock" class="w-3 h-3"></i>
+                        ดูอย่างเดียว
+                      </span>`
+                }
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMovementsTable() {
+      const state = MSBStore.loadState();
+      document.getElementById('movement-count-badge').textContent = `${state.stockMovements.length} รายการ`;
+      const tbody = document.getElementById('movements-tbody');
+      tbody.innerHTML = state.stockMovements
+        .map((m) => {
+          const isIn = m.type === 'IN';
+          return `
+            <tr class="hover:bg-steel-50/40 transition">
+              <td class="py-3 px-5 text-xs text-slate-600 tabular-nums">${m.date}</td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-navy-900 text-xs sm:text-sm">${m.productName}</div>
+                <div class="text-[11px] font-mono text-slate-400">${m.sku} • ${m.lot}</div>
+              </td>
+              <td class="py-3 px-4 text-center">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isIn ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                  ${isIn ? 'รับเข้า (IN)' : 'ตัดสต็อก (OUT)'}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right font-bold tabular-nums ${isIn ? 'text-emerald-700' : 'text-rose-600'}">
+                ${m.packs > 0 ? '+' + m.packs : m.packs} แพ็ค
+              </td>
+              <td class="py-3 px-4 font-mono text-xs font-semibold text-steel-700">${m.ref}</td>
+              <td class="py-3 px-5 text-xs text-slate-600">
+                <div class="font-medium text-navy-900">${m.actor}</div>
+                <div class="text-slate-400">${m.note}</div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function openProductModal(productId) {
+      if (!MSBStore.hasPermission('canEditStock')) {
+        MSBShell.showToast('บทบาทปัจจุบันสามารถเช็คสต็อกได้อย่างเดียว (เฉพาะ Admin / Store)', 'warning');
+        return;
+      }
+      const state = MSBStore.loadState();
+      const p = productId ? state.products.find((item) => item.id === productId) : null;
+      document.getElementById('product-modal-title').textContent = p ? 'แก้ไขข้อมูลสินค้า' : 'เพิ่มสินค้าเครื่องเขียนใหม่ (ระบุ Lot)';
+      document.getElementById('pm-id').value = p ? p.id : '';
+      document.getElementById('pm-sku').value = p ? p.sku : `STN-NEW-${String(state.products.length + 1).padStart(3, '0')}`;
+      document.getElementById('pm-lot').value = p ? p.lot : 'LOT-202611-N1';
+      document.getElementById('pm-name').value = p ? p.name : '';
+      document.getElementById('pm-category').value = p ? p.category : 'อุปกรณ์การเขียน';
+      document.getElementById('pm-units').value = p ? p.unitsPerPack : 12;
+      document.getElementById('pm-unitname').value = p ? p.unitName : 'ชิ้น';
+      document.getElementById('pm-stock').value = p ? p.stockPacks : 25;
+      document.getElementById('pm-reorder').value = p ? p.reorderPacks : 10;
+      document.getElementById('pm-cost').value = p ? p.costPerPack : 180;
+      document.getElementById('pm-price').value = p ? p.pricePerPack : 250;
+
+      document.getElementById('product-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+    }
+
+    function handleSaveProduct(e) {
+      e.preventDefault();
+      const res = MSBStore.saveProduct({
+        id: document.getElementById('pm-id').value || null,
+        sku: document.getElementById('pm-sku').value.trim(),
+        lot: document.getElementById('pm-lot').value.trim(),
+        name: document.getElementById('pm-name').value.trim(),
+        category: document.getElementById('pm-category').value,
+        unitsPerPack: parseInt(document.getElementById('pm-units').value, 10) || 1,
+        unitName: document.getElementById('pm-unitname').value.trim(),
+        stockPacks: parseInt(document.getElementById('pm-stock').value, 10) || 0,
+        reorderPacks: parseInt(document.getElementById('pm-reorder').value, 10) || 10,
+        costPerPack: parseFloat(document.getElementById('pm-cost').value) || 0,
+        pricePerPack: parseFloat(document.getElementById('pm-price').value) || 0
+      });
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      closeProductModal();
+      MSBShell.showToast('บันทึกข้อมูลสินค้าเรียบร้อยแล้ว', 'success');
+      renderRoleBanner();
+      renderKPIs();
+      renderInventoryTable();
+    }
+
+    function openRestockModal(productId) {
+      if (!MSBStore.hasPermission('canReceiveStock')) {
+        MSBShell.showToast('บทบาทปัจจุบันไม่มีสิทธิ์รับเข้าหรือปรับยอดสต็อก (เฉพาะ Admin / Store)', 'warning');
+        return;
+      }
+      const state = MSBStore.loadState();
+      const p = state.products.find((item) => item.id === productId);
+      if (!p) return;
+      document.getElementById('rs-id').value = p.id;
+      document.getElementById('rs-name').textContent = `[${p.sku}] ${p.name}`;
+      document.getElementById('rs-current').textContent = `คงเหลือปัจจุบัน: ${p.stockPacks} แพ็ค (1 แพ็ค = ${p.unitsPerPack} ${p.unitName})`;
+      document.getElementById('rs-lot').value = p.lot;
+      document.getElementById('rs-qty').value = 25;
+      document.getElementById('restock-modal').classList.remove('hidden');
+    }
+
+    function closeRestockModal() {
+      document.getElementById('restock-modal').classList.add('hidden');
+    }
+
+    function handleRestockSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('rs-id').value;
+      const mode = document.getElementById('rs-mode').value;
+      const qty = Math.abs(parseInt(document.getElementById('rs-qty').value, 10) || 0);
+      const delta = mode === 'IN' ? qty : -qty;
+      const lot = document.getElementById('rs-lot').value.trim();
+      const note = document.getElementById('rs-note').value.trim();
+
+      const res = MSBStore.adjustStock(id, delta, lot, note);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      closeRestockModal();
+      MSBShell.showToast(`ปรับยอดสต็อก ${res.product.name} (${delta > 0 ? '+' + delta : delta} แพ็ค) เรียบร้อย`, 'success');
+      renderRoleBanner();
+      renderKPIs();
+      renderInventoryTable();
+      renderMovementsTable();
+    }
+
+    initStockPage();
+  </script>
+</body>
+</html>

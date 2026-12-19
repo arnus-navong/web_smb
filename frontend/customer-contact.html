@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer &amp; Contact | Mungkang Stock Billing (MSB)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/tailwind.css?v=20261219" />
+  <link rel="stylesheet" href="assets/msb-theme.css" />
+  <script src="assets/lucide.min.js"></script>
+  <script src="assets/msb-store.js?v=20261219"></script>
+  <script src="assets/msb-shell.js?v=20261219"></script>
+</head>
+<body class="min-h-screen flex bg-[#F8FAFC]">
+  <div id="msb-sidebar-slot"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="msb-topbar-slot"></div>
+
+    <main class="flex-1 p-5 sm:p-6 lg:p-8 space-y-6 max-w-[1400px] w-full mx-auto">
+
+      <!-- Customer KPI Strip -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div class="msb-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">ลูกค้าในฐานข้อมูลทั้งหมด</span>
+            <div class="w-9 h-9 rounded-xl bg-steel-50 text-steel-600 flex items-center justify-center">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="cus-kpi-total">0 ราย</div>
+          <div class="mt-1 text-xs text-slate-400">พร้อมข้อมูลออกใบกำกับภาษี</div>
+        </div>
+
+        <div class="msb-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">ลูกค้านิติบุคคล (จด VAT)</span>
+            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="building-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="cus-kpi-corp">0 องค์กร</div>
+          <div class="mt-1 text-xs text-slate-400">ระบุเลขผู้เสียภาษี 13 หลักและสาขา</div>
+        </div>
+
+        <div class="msb-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">ลูกค้าเครดิตเทอม (วางบิล)</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="cus-kpi-credit">0 ราย</div>
+          <div class="mt-1 text-xs text-slate-400">เครดิต 15 – 45 วัน</div>
+        </div>
+
+        <div class="msb-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">ยอดสั่งซื้อสะสม (จากบิล)</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="cus-kpi-volume">฿0.00</div>
+          <div class="mt-1 text-xs text-slate-400">เชื่อมโยงข้อมูลอัตโนมัติจาก Billing</div>
+        </div>
+      </section>
+
+      <!-- Search & Action Toolbar -->
+      <section class="msb-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row gap-3 flex-1">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="cus-search" type="text" oninput="renderCustomers()" placeholder="ค้นหาชื่อบริษัท, ผู้ติดต่อ, เลขผู้เสียภาษี, เบอร์โทร..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CEDBE8] text-sm text-navy-900 focus:outline-none focus:border-steel-600" />
+          </div>
+          <select id="cus-type-filter" onchange="renderCustomers()" class="py-2.5 px-3.5 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 focus:outline-none">
+            <option value="ALL">ทุกประเภทลูกค้า</option>
+            <option value="นิติบุคคล">นิติบุคคล (บริษัท/โรงเรียน/หจก.)</option>
+            <option value="บุคคลธรรมดา">บุคคลธรรมดา / ร้านค้า</option>
+          </select>
+        </div>
+
+        <button id="btn-add-customer" type="button" onclick="openCustomerModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold shadow-sm transition shrink-0">
+          <i data-lucide="user-plus" class="w-4 h-4 text-steel-300"></i>
+          <span>เพิ่มลูกค้า &amp; ผู้ติดต่อใหม่</span>
+        </button>
+      </section>
+
+      <!-- Customer Directory Table + Quick Detail Split -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- Directory Table (8 cols) -->
+        <div class="msb-card overflow-hidden xl:col-span-8">
+          <div class="overflow-x-auto">
+            <table class="msb-table w-full text-left border-collapse min-w-[700px]">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-xs font-semibold border-b border-[#E6EEF5]">
+                  <th class="py-3.5 px-5">ลูกค้า / เลขผู้เสียภาษี</th>
+                  <th class="py-3.5 px-4">ผู้ติดต่อหลัก (Contact)</th>
+                  <th class="py-3.5 px-4 text-center">เครดิตเทอม</th>
+                  <th class="py-3.5 px-4 text-right">ยอดซื้อสะสม</th>
+                  <th class="py-3.5 px-5 text-right">ดำเนินการ</th>
+                </tr>
+              </thead>
+              <tbody id="customers-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Selected Customer Contact Card & Purchase History (4 cols) -->
+        <div class="msb-card overflow-hidden xl:col-span-4 xl:sticky xl:top-24" id="customer-detail-panel">
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Customer Modal -->
+  <div id="customer-modal" class="hidden fixed inset-0 z-[80] bg-navy-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-steel-200 my-auto">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-bold" id="cus-modal-title">เพิ่มข้อมูลลูกค้าและผู้ติดต่อ</h3>
+        <button onclick="closeCustomerModal()" class="p-1 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveCustomer(event)" class="p-6 space-y-4">
+        <input type="hidden" id="cm-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-navy-900 mb-1">ชื่อบริษัท / ร้านค้า / หน่วยงาน *</label>
+            <input id="cm-company" required placeholder="บริษัท ตัวอย่าง จำกัด" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm focus:outline-none focus:border-steel-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">ประเภทลูกค้า</label>
+            <select id="cm-type" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm bg-white">
+              <option value="นิติบุคคล">นิติบุคคล</option>
+              <option value="บุคคลธรรมดา">บุคคลธรรมดา</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">เลขประจำตัวผู้เสียภาษี (13 หลัก) *</label>
+            <input id="cm-taxid" required maxlength="13" placeholder="0835560001234" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm font-mono focus:outline-none focus:border-steel-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">สาขา</label>
+            <input id="cm-branch" value="สำนักงานใหญ่" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm focus:outline-none focus:border-steel-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">เครดิตเทอม (วัน)</label>
+            <input id="cm-credit" type="number" min="0" value="30" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm tabular-nums focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy-900 mb-1">ที่อยู่ออกใบกำกับภาษี *</label>
+          <textarea id="cm-address" required rows="2" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm focus:outline-none focus:border-steel-600"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <div class="text-xs font-bold text-steel-700 mb-3">ข้อมูลผู้ติดต่อหลัก (Primary Contact)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-navy-900 mb-1">ชื่อ-สกุล ผู้ติดต่อ *</label>
+              <input id="cm-contact" required placeholder="คุณสมหญิง รักดี" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-navy-900 mb-1">ตำแหน่ง</label>
+              <input id="cm-position" placeholder="ฝ่ายจัดซื้อ" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-navy-900 mb-1">เบอร์สำนักงาน / มือถือ *</label>
+              <input id="cm-phone" required placeholder="081-234-5678" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-navy-900 mb-1">อีเมล &amp; Line ID</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="cm-email" type="email" placeholder="email@co.th" class="w-full rounded-xl border border-[#CEDBE8] px-2.5 py-2 text-xs" />
+                <input id="cm-line" placeholder="@lineid" class="w-full rounded-xl border border-[#CEDBE8] px-2.5 py-2 text-xs" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeCustomerModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold shadow-sm">บันทึกข้อมูลลูกค้า</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let selectedCustomerId = null;
+
+    function initCustomerPage() {
+      MSBShell.renderShell('customer', 'Customer & Contact Directory', 'จัดการฐานข้อมูลลูกค้าองค์กร ผู้ติดต่อ เลขประจำตัวผู้เสียภาษี และประวัติการสั่งซื้อ');
+      if (!MSBShell.guardPage('customer')) return;
+      const role = MSBStore.getCurrentRole();
+      if (!role.canEditCustomer) {
+        const addBtn = document.getElementById('btn-add-customer');
+        if (addBtn) {
+          addBtn.outerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-steel-50 border border-steel-200 text-xs font-semibold text-steel-700 shrink-0"><i data-lucide="eye" class="w-3.5 h-3.5"></i><span>ดูข้อมูลจัดส่ง (${role.label})</span></span>`;
+        }
+      }
+      const state = MSBStore.loadState();
+      if (state.customers.length > 0) selectedCustomerId = state.customers[0].id;
+      renderKPIs();
+      renderCustomers();
+      renderDetailPanel();
+    }
+
+    function getCustomerTotalSpend(state, customerId) {
+      return state.bills
+        .filter((b) => b.customerId === customerId && b.docType !== 'QUOTATION')
+        .reduce((s, b) => s + (Number(b.grandTotal) || 0), 0);
+    }
+
+    function renderKPIs() {
+      const state = MSBStore.loadState();
+      const corp = state.customers.filter((c) => c.type === 'นิติบุคคล').length;
+      const credit = state.customers.filter((c) => c.creditDays > 0).length;
+      const vol = state.bills.filter((b) => b.docType !== 'QUOTATION').reduce((s, b) => s + b.grandTotal, 0);
+
+      document.getElementById('cus-kpi-total').textContent = `${state.customers.length} ราย`;
+      document.getElementById('cus-kpi-corp').textContent = `${corp} องค์กร`;
+      document.getElementById('cus-kpi-credit').textContent = `${credit} ราย`;
+      document.getElementById('cus-kpi-volume').textContent = '฿' + MSBStore.formatMoney(vol);
+    }
+
+    function renderCustomers() {
+      const state = MSBStore.loadState();
+      const q = document.getElementById('cus-search').value.trim().toLowerCase();
+      const t = document.getElementById('cus-type-filter').value;
+
+      const filtered = state.customers.filter((c) => {
+        const matchQ =
+          !q ||
+          c.company.toLowerCase().includes(q) ||
+          c.contactName.toLowerCase().includes(q) ||
+          c.taxId.includes(q) ||
+          c.phone.includes(q) ||
+          c.mobile.includes(q);
+        const matchT = t === 'ALL' || c.type === t;
+        return matchQ && matchT;
+      });
+
+      const tbody = document.getElementById('customers-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400">ไม่พบข้อมูลลูกค้าที่ค้นหา</td></tr>`;
+        return;
+      }
+
+      const role = MSBStore.getCurrentRole();
+      tbody.innerHTML = filtered
+        .map((c) => {
+          const isSelected = c.id === selectedCustomerId;
+          const spend = getCustomerTotalSpend(state, c.id);
+          return `
+            <tr onclick="selectCustomer('${c.id}')" class="cursor-pointer transition ${isSelected ? 'bg-steel-100/70' : 'hover:bg-steel-50/50'}">
+              <td class="py-3.5 px-5">
+                <div class="flex items-center gap-2">
+                  <span class="px-1.5 py-0.5 rounded bg-navy-900 text-white text-[10px] font-bold font-mono">${c.code}</span>
+                  <span class="text-[11px] font-semibold text-steel-700">${c.type}</span>
+                </div>
+                <div class="font-bold text-navy-900 mt-1">${c.company}</div>
+                <div class="text-[11px] text-slate-500 font-mono">Tax ID: ${c.taxId} (${c.branch})</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="font-semibold text-navy-900 text-xs sm:text-sm">${c.contactName}</div>
+                <div class="text-[11px] text-slate-500">${c.position}</div>
+                <div class="text-[11px] text-steel-700 mt-0.5">${c.mobile}</div>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${c.creditDays > 0 ? 'bg-steel-100 text-navy-900' : 'bg-slate-100 text-slate-600'}">
+                  ${c.creditDays > 0 ? c.creditDays + ' วัน' : 'เงินสด'}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-right font-bold text-navy-900 tabular-nums">฿${MSBStore.formatMoney(spend)}</td>
+              <td class="py-3.5 px-5 text-right" onclick="event.stopPropagation()">
+                <div class="inline-flex items-center gap-1.5">
+                  <a href="billing.html?customerId=${c.id}" class="px-2.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold transition">
+                    ${role.ctaLabel || 'ออกบิล'}
+                  </a>
+                  ${
+                    role.canEditCustomer
+                      ? `<button onclick="openCustomerModal('${c.id}')" class="p-1.5 rounded-lg border border-steel-200 hover:bg-white text-navy-800 transition" title="แก้ไขข้อมูล">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>`
+                      : ''
+                  }
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function selectCustomer(id) {
+      selectedCustomerId = id;
+      renderCustomers();
+      renderDetailPanel();
+    }
+
+    function renderDetailPanel() {
+      const state = MSBStore.loadState();
+      const panel = document.getElementById('customer-detail-panel');
+      const c = state.customers.find((item) => item.id === selectedCustomerId) || state.customers[0];
+      if (!c) return;
+
+      const customerBills = state.bills.filter((b) => b.customerId === c.id);
+
+      panel.innerHTML = `
+        <div class="bg-steel-50/80 border-b border-[#E2ECF5] p-5">
+          <div class="flex items-start justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-white border border-steel-200 text-steel-700 text-[11px] font-mono font-semibold">${c.code} • ${c.type}</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Active</span>
+          </div>
+          <h3 class="text-base font-bold text-slate-800 mt-2.5 leading-snug">${c.company}</h3>
+          <p class="text-xs text-slate-500 mt-1 font-mono">เลขประจำตัวผู้เสียภาษี: ${c.taxId} (${c.branch})</p>
+        </div>
+
+        <div class="p-5 space-y-4 text-xs">
+          <div class="space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <i data-lucide="map-pin" class="w-4 h-4 text-steel-600 shrink-0 mt-0.5"></i>
+              <span class="text-slate-600 leading-relaxed">${c.address}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="user-round" class="w-4 h-4 text-steel-600 shrink-0"></i>
+              <span class="text-navy-900 font-semibold">${c.contactName} <span class="font-normal text-slate-500">(${c.position})</span></span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="phone" class="w-4 h-4 text-steel-600 shrink-0"></i>
+              <span class="text-navy-900 font-medium">${c.phone} / ${c.mobile}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="mail" class="w-4 h-4 text-steel-600 shrink-0"></i>
+              <span class="text-steel-700 truncate">${c.email || '-'}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="message-circle" class="w-4 h-4 text-steel-600 shrink-0"></i>
+              <span class="text-slate-600">Line ID: <strong class="text-navy-900">${c.lineId || '-'}</strong></span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex gap-2">
+            <a href="billing.html?customerId=${c.id}" class="flex-1 py-2.5 px-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-center flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-plus-2" class="w-4 h-4 text-steel-300"></i>
+              <span>${MSBStore.getCurrentRole().ctaLabel || 'ออกบิลให้ลูกค้ารายนี้'}</span>
+            </a>
+            ${
+              MSBStore.hasPermission('canEditCustomer')
+                ? `<button onclick="openCustomerModal('${c.id}')" class="px-3.5 py-2.5 rounded-xl border border-steel-200 hover:bg-steel-50 text-navy-900 font-semibold transition">
+                    แก้ไข
+                  </button>`
+                : ''
+            }
+          </div>
+
+          <div class="pt-3 border-t border-slate-100">
+            <div class="font-bold text-navy-900 mb-2 flex items-center justify-between">
+              <span>ประวัติเอกสารล่าสุด (${customerBills.length})</span>
+            </div>
+            ${
+              customerBills.length === 0
+                ? '<div class="p-3 rounded-xl bg-slate-50 text-slate-400 text-center">ยังไม่มีประวัติการออกบิล</div>'
+                : `<div class="space-y-2">${customerBills
+                    .slice(0, 4)
+                    .map((b) => {
+                      const meta = MSBStore.DOC_TYPES[b.docType] || MSBStore.DOC_TYPES.TAX_INVOICE;
+                      return `
+                        <div onclick="previewCustomerBill('${b.id}')" class="cursor-pointer p-2.5 rounded-xl bg-steel-50/70 hover:bg-steel-100 border border-steel-200/70 flex items-center justify-between gap-2 transition">
+                          <div>
+                            <div class="font-bold text-navy-900 tabular-nums">${b.docNo}</div>
+                            <div class="text-[11px] text-slate-500">${meta.shortName} • ${b.date}</div>
+                          </div>
+                          <div class="text-right">
+                            <div class="font-bold text-navy-900 tabular-nums">฿${MSBStore.formatMoney(b.grandTotal)}</div>
+                            <div class="text-[10px] text-steel-700">${b.status}</div>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}</div>`
+            }
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function previewCustomerBill(billId) {
+      const state = MSBStore.loadState();
+      const bill = state.bills.find((b) => b.id === billId);
+      if (bill) MSBShell.openBillPreviewModal(bill);
+    }
+
+    function openCustomerModal(customerId) {
+      if (!MSBStore.hasPermission('canEditCustomer')) {
+        MSBShell.showToast('บทบาทปัจจุบันสามารถดูข้อมูลลูกค้าได้อย่างเดียว', 'warning');
+        return;
+      }
+      const state = MSBStore.loadState();
+      const c = customerId ? state.customers.find((item) => item.id === customerId) : null;
+      document.getElementById('cus-modal-title').textContent = c ? 'แก้ไขข้อมูลลูกค้าและผู้ติดต่อ' : 'เพิ่มข้อมูลลูกค้าและผู้ติดต่อใหม่';
+      document.getElementById('cm-id').value = c ? c.id : '';
+      document.getElementById('cm-company').value = c ? c.company : '';
+      document.getElementById('cm-type').value = c ? c.type : 'นิติบุคคล';
+      document.getElementById('cm-taxid').value = c ? c.taxId : '';
+      document.getElementById('cm-branch').value = c ? c.branch : 'สำนักงานใหญ่';
+      document.getElementById('cm-credit').value = c ? c.creditDays : 30;
+      document.getElementById('cm-address').value = c ? c.address : '';
+      document.getElementById('cm-contact').value = c ? c.contactName : '';
+      document.getElementById('cm-position').value = c ? c.position : '';
+      document.getElementById('cm-phone').value = c ? c.mobile : '';
+      document.getElementById('cm-email').value = c ? c.email : '';
+      document.getElementById('cm-line').value = c ? c.lineId : '';
+      document.getElementById('customer-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCustomerModal() {
+      document.getElementById('customer-modal').classList.add('hidden');
+    }
+
+    function handleSaveCustomer(e) {
+      e.preventDefault();
+      const res = MSBStore.saveCustomer({
+        id: document.getElementById('cm-id').value || null,
+        company: document.getElementById('cm-company').value.trim(),
+        type: document.getElementById('cm-type').value,
+        taxId: document.getElementById('cm-taxid').value.trim(),
+        branch: document.getElementById('cm-branch').value.trim() || 'สำนักงานใหญ่',
+        creditDays: parseInt(document.getElementById('cm-credit').value, 10) || 0,
+        address: document.getElementById('cm-address').value.trim(),
+        contactName: document.getElementById('cm-contact').value.trim(),
+        position: document.getElementById('cm-position').value.trim() || 'ผู้ติดต่อ',
+        phone: document.getElementById('cm-phone').value.trim(),
+        mobile: document.getElementById('cm-phone').value.trim(),
+        email: document.getElementById('cm-email').value.trim(),
+        lineId: document.getElementById('cm-line').value.trim()
+      });
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      closeCustomerModal();
+      MSBShell.showToast('บันทึกข้อมูลลูกค้าเรียบร้อยแล้ว', 'success');
+      renderKPIs();
+      renderCustomers();
+      renderDetailPanel();
+    }
+
+    initCustomerPage();
+  </script>
+</body>
+</html>

@@ -7,67 +7,67 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/tailwind.css" />
+  <link rel="stylesheet" href="assets/tailwind.css?v=20261219" />
   <link rel="stylesheet" href="assets/msb-theme.css" />
   <script src="assets/lucide.min.js"></script>
-  <script src="assets/msb-store.js"></script>
-  <script src="assets/msb-shell.js"></script>
+  <script src="assets/msb-store.js?v=20261219"></script>
+  <script src="assets/msb-shell.js?v=20261219"></script>
 </head>
-<body class="min-h-screen flex bg-[#F4F7FA]">
+<body class="min-h-screen flex bg-[#F8FAFC]">
   <div id="msb-sidebar-slot"></div>
 
   <div class="flex-1 flex flex-col min-w-0">
     <div id="msb-topbar-slot"></div>
 
-    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1480px] w-full mx-auto">
+    <main class="flex-1 p-5 sm:p-6 lg:p-8 space-y-6 max-w-[1400px] w-full mx-auto">
 
       <!-- Role Context / Low-Stock Alert Slot -->
       <div id="stock-role-banner" class="hidden"></div>
 
       <!-- Inventory KPI Strip -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <div class="msb-card p-5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-500">รายการสินค้าทั้งหมด (SKU)</span>
-            <div class="w-9 h-9 rounded-xl bg-navy-900 text-white flex items-center justify-center">
+            <span class="text-xs font-medium text-slate-500">รายการสินค้าทั้งหมด (SKU)</span>
+            <div class="w-9 h-9 rounded-xl bg-steel-50 text-steel-600 flex items-center justify-center">
               <i data-lucide="boxes" class="w-4 h-4"></i>
             </div>
           </div>
-          <div class="mt-2.5 text-2xl font-bold text-navy-900 tabular-nums" id="stk-kpi-sku">0 รายการ</div>
-          <div class="mt-1 text-xs text-slate-500">แยกตามหมวดหมู่เครื่องเขียน &amp; Lot</div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="stk-kpi-sku">0 รายการ</div>
+          <div class="mt-1 text-xs text-slate-400">แยกตามหมวดหมู่เครื่องเขียน &amp; Lot</div>
         </div>
 
         <div class="msb-card p-5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-500">ยอดคงคลังพร้อมขายรวม</span>
-            <div class="w-9 h-9 rounded-xl bg-steel-600 text-white flex items-center justify-center">
+            <span class="text-xs font-medium text-slate-500">ยอดคงคลังพร้อมขายรวม</span>
+            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
               <i data-lucide="package" class="w-4 h-4"></i>
             </div>
           </div>
-          <div class="mt-2.5 text-2xl font-bold text-navy-900 tabular-nums" id="stk-kpi-packs">0 แพ็ค</div>
-          <div class="mt-1 text-xs text-slate-500" id="stk-kpi-units">เทียบเท่ารวม 0 ชิ้นย่อย</div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="stk-kpi-packs">0 แพ็ค</div>
+          <div class="mt-1 text-xs text-slate-400" id="stk-kpi-units">เทียบเท่ารวม 0 ชิ้นย่อย</div>
         </div>
 
         <div class="msb-card p-5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-500">มูลค่าสินค้าคงคลัง (ราคาขาย)</span>
-            <div class="w-9 h-9 rounded-xl bg-steel-100 text-steel-700 flex items-center justify-center">
+            <span class="text-xs font-medium text-slate-500">มูลค่าสินค้าคงคลัง (ราคาขาย)</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <i data-lucide="wallet" class="w-4 h-4"></i>
             </div>
           </div>
-          <div class="mt-2.5 text-2xl font-bold text-navy-900 tabular-nums" id="stk-kpi-value">฿0.00</div>
-          <div class="mt-1 text-xs text-slate-500" id="stk-kpi-cost">มูลค่าต้นทุน: ฿0.00</div>
+          <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="stk-kpi-value">฿0.00</div>
+          <div class="mt-1 text-xs text-slate-400" id="stk-kpi-cost">มูลค่าต้นทุน: ฿0.00</div>
         </div>
 
-        <div class="msb-card p-5 border-l-4 border-l-amber-500">
+        <div class="msb-card p-5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-500">สินค้าต่ำกว่าจุดสั่งซื้อ</span>
+            <span class="text-xs font-medium text-slate-500">สินค้าต่ำกว่าจุดสั่งซื้อ</span>
             <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <i data-lucide="alert-circle" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="mt-2.5 text-2xl font-bold text-amber-600 tabular-nums" id="stk-kpi-low">0 รายการ</div>
-          <div class="mt-1 text-xs text-slate-500">ควรรับเข้าคลังพร้อมระบุ Lot ใหม่</div>
+          <div class="mt-1 text-xs text-slate-400">ควรรับเข้าคลังพร้อมระบุ Lot ใหม่</div>
         </div>
       </section>
 
@@ -110,7 +110,7 @@
             </select>
           </div>
           <div class="sm:col-span-3">
-            <select id="stock-status-filter" onchange="renderInventoryTable()" class="w-full py-2 px-3 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 focus:outline-none focus:border-steel-600">
+            <select id="stock-status-filter" onchange="renderRoleBanner(); renderInventoryTable();" class="w-full py-2 px-3 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 focus:outline-none focus:border-steel-600">
               <option value="ALL">ทุกสถานะสต็อก</option>
               <option value="OK">สต็อกปกติ</option>
               <option value="LOW">ใกล้หมด (ต่ำกว่าเกณฑ์)</option>
@@ -123,9 +123,9 @@
       <!-- Inventory Table Panel -->
       <section id="panel-inventory" class="msb-card overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[920px]">
+          <table class="msb-table w-full text-left border-collapse min-w-[920px]">
             <thead>
-              <tr class="bg-navy-900 text-white text-xs font-semibold">
+              <tr class="bg-slate-50 text-slate-500 text-xs font-semibold border-b border-[#E6EEF5]">
                 <th class="py-3.5 px-5">รหัส SKU / ชื่อสินค้า</th>
                 <th class="py-3.5 px-4">หมวดหมู่ &amp; Lot</th>
                 <th class="py-3.5 px-4 text-center">ขนาดบรรจุ</th>
@@ -312,6 +312,7 @@
       if (!banner) return;
 
       const lowItems = state.products.filter((p) => p.stockPacks <= p.reorderPacks);
+      const isFilteringLow = document.getElementById('stock-status-filter')?.value === 'LOW';
       if (role.canReceiveStock && lowItems.length > 0) {
         banner.className = 'rounded-2xl bg-amber-50 border border-amber-300 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
         banner.innerHTML = `
@@ -325,8 +326,13 @@
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="filterLowStockQuick()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
-              กรองเฉพาะของใกล้หมด
+            <button id="btn-toggle-low-stock" type="button" onclick="filterLowStockQuick()" class="${
+              isFilteringLow
+                ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition'
+                : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition'
+            }">
+              <i data-lucide="${isFilteringLow ? 'rotate-ccw' : 'filter'}" class="w-3.5 h-3.5"></i>
+              <span>${isFilteringLow ? 'แสดงสินค้าทั้งหมด' : 'กรองเฉพาะของใกล้หมด'}</span>
             </button>
           </div>
         `;
@@ -339,7 +345,9 @@
 
     function filterLowStockQuick() {
       switchStockTab('inventory');
-      document.getElementById('stock-status-filter').value = 'LOW';
+      const filterSel = document.getElementById('stock-status-filter');
+      filterSel.value = filterSel.value === 'LOW' ? 'ALL' : 'LOW';
+      renderRoleBanner();
       renderInventoryTable();
     }
 
@@ -482,7 +490,7 @@
                 <div class="text-[11px] font-mono text-slate-400">${m.sku} • ${m.lot}</div>
               </td>
               <td class="py-3 px-4 text-center">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isIn ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-navy-900 text-white'}">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isIn ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
                   ${isIn ? 'รับเข้า (IN)' : 'ตัดสต็อก (OUT)'}
                 </span>
               </td>

@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backend Admin Console | Mungkang Stock Billing (MSB)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/tailwind.css?v=20261219" />
+  <link rel="stylesheet" href="assets/msb-theme.css" />
+  <script src="assets/lucide.min.js"></script>
+  <script src="assets/msb-store.js?v=20261219"></script>
+  <script src="assets/msb-shell.js?v=20261219"></script>
+</head>
+<body class="min-h-screen bg-[#F8FAFC] text-slate-800">
+
+  <!-- Toast Container -->
+  <div id="msb-toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- ACCESS RESTRICTED GATE (Shown when role !== admin) -->
+  <div id="admin-access-denied" class="hidden min-h-screen flex items-center justify-center p-6">
+    <div class="msb-card max-w-md w-full p-8 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mb-4">
+        <i data-lucide="shield-ban" class="w-7 h-7"></i>
+      </div>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold tracking-wide">
+        403 • ADMIN ONLY
+      </span>
+      <h1 class="text-xl font-bold text-slate-800 mt-3">ไม่มีสิทธิ์เข้าถึงระบบ Backend Console</h1>
+      <p class="text-sm text-slate-500 mt-2 leading-relaxed" id="denied-role-text">
+        หน้าต่างนี้สงวนสิทธิ์เฉพาะผู้ดูแลระบบ (Admin) เท่านั้น
+      </p>
+      <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+        <a href="overview.html" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-medium transition">
+          กลับมุมมองใช้งานปกติ
+        </a>
+        <a href="login.html" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition">
+          สลับบัญชีเข้าสู่ระบบ
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED ADMIN CONSOLE SHELL -->
+  <div id="admin-console-app" class="hidden min-h-screen flex">
+
+    <!-- Mobile Backdrop -->
+    <div id="admin-mobile-backdrop" onclick="toggleAdminSidebar(false)" class="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
+
+    <!-- LEFT SIDEBAR (Admin-Only Navigation) -->
+    <aside id="admin-sidebar" class="msb-sidebar-collapsible fixed lg:sticky top-0 left-0 z-50 h-screen w-[264px] shrink-0 bg-white border-r border-[#E6EEF5] flex flex-col -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <!-- Brand -->
+      <div class="px-5 py-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-steel-50 border border-[#DCE8F3] p-1.5 flex items-center justify-center shrink-0">
+            <img src="msb_logo.jpg" alt="MSB" class="w-full h-full object-contain" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-800 leading-tight truncate">MSB Backend</div>
+            <div class="text-[11px] font-semibold text-steel-600 truncate">Admin Console</div>
+          </div>
+        </div>
+        <button onclick="toggleAdminSidebar(false)" title="ซ่อนแถบเมนูด้านซ้าย" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
+          <i data-lucide="panel-left-close" class="w-4 h-4 hidden lg:block"></i>
+          <i data-lucide="x" class="w-5 h-5 lg:hidden"></i>
+        </button>
+      </div>
+
+      <!-- Admin-Only Menu List -->
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <div class="px-3 pb-2 text-[11px] font-medium text-slate-400">การจัดการระบบหลังบ้าน</div>
+
+        <button type="button" data-tab="users" onclick="switchTab('users')" class="admin-nav-btn nav-link-active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition">
+          <i data-lucide="users" class="w-[18px] h-[18px] shrink-0 text-steel-600"></i>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13.5px] font-semibold leading-snug truncate">จัดการผู้ใช้งาน</div>
+            <div class="text-[11px] text-slate-400 truncate">บัญชี, สถานะ, รีเซ็ตรหัสผ่าน</div>
+          </div>
+        </button>
+
+        <button type="button" data-tab="roles" onclick="switchTab('roles')" class="admin-nav-btn nav-link-idle w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition">
+          <i data-lucide="key-round" class="w-[18px] h-[18px] shrink-0 text-slate-400"></i>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13.5px] font-medium leading-snug truncate">Role &amp; สิทธิ์การเข้าถึง</div>
+            <div class="text-[11px] text-slate-400 truncate">สิทธิ์ 4 บทบาทหลัก (RBAC)</div>
+          </div>
+        </button>
+
+        <button type="button" data-tab="audit" onclick="switchTab('audit')" class="admin-nav-btn nav-link-idle w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition">
+          <i data-lucide="scroll-text" class="w-[18px] h-[18px] shrink-0 text-slate-400"></i>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13.5px] font-medium leading-snug truncate">ประวัติการใช้งานระบบ</div>
+            <div class="text-[11px] text-slate-400 truncate">Audit Log แยกโมดูล &amp; ช่วงเวลา</div>
+          </div>
+          <span id="nav-audit-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-steel-50 text-steel-700 border border-steel-200/80">0</span>
+        </button>
+
+        <button type="button" data-tab="monitor" onclick="switchTab('monitor')" class="admin-nav-btn nav-link-idle w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition">
+          <i data-lucide="server" class="w-[18px] h-[18px] shrink-0 text-slate-400"></i>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13.5px] font-medium leading-snug truncate">สถานะระบบ &amp; Cloud</div>
+            <div class="text-[11px] text-slate-400 truncate">DB, API Service &amp; Errors</div>
+          </div>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        </button>
+
+        <button type="button" data-tab="backup" onclick="switchTab('backup')" class="admin-nav-btn nav-link-idle w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition">
+          <i data-lucide="database-backup" class="w-[18px] h-[18px] shrink-0 text-slate-400"></i>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13.5px] font-medium leading-snug truncate">สำรองและกู้คืนข้อมูล</div>
+            <div class="text-[11px] text-slate-400 truncate">Backup JSON &amp; Restore</div>
+          </div>
+        </button>
+
+        <div class="pt-5 mt-4 border-t border-slate-100 space-y-1">
+          <div class="px-3 pb-1 text-[11px] font-medium text-slate-400">สลับมุมมอง</div>
+          <a href="overview.html" class="nav-link-idle flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="layout-dashboard" class="w-[18px] h-[18px] text-slate-400"></i>
+            <span class="text-[13px] font-medium">กลับมุมมองใช้งานปกติ</span>
+          </a>
+          <a href="login.html" class="nav-link-idle flex items-center gap-3 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="log-out" class="w-[18px] h-[18px] text-slate-400"></i>
+            <span class="text-[13px] font-medium">ออกจากระบบ</span>
+          </a>
+        </div>
+      </nav>
+
+      <!-- Environment Footer -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50/70 text-xs">
+        <div class="flex items-center justify-between text-slate-600">
+          <span class="font-medium">Cloud Environment</span>
+          <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Production
+          </span>
+        </div>
+        <div class="text-[11px] text-slate-400 mt-1 font-mono">FastAPI • PyMySQL • MySQL 8.0</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT AREA: TOP BAR + MAIN WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP BAR -->
+      <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E6EEF5] px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button onclick="toggleAdminSidebar()" title="แสดง / ซ่อนแถบเมนูด้านซ้าย" class="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900 transition shrink-0">
+              <i data-lucide="panel-left" class="w-[18px] h-[18px]"></i>
+            </button>
+            <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[11px] font-bold tracking-wider">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                ADMIN ONLY • BACKEND CONSOLE
+              </span>
+              <span class="hidden md:inline text-xs text-slate-400">|</span>
+              <span id="topbar-tab-title" class="hidden md:inline text-sm font-semibold text-slate-700 truncate">จัดการผู้ใช้งาน (Users)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button type="button" onclick="MSBShell.openProfileModal()" title="ดูข้อมูลส่วนตัวและเปลี่ยนรหัสผ่าน"
+              class="hidden sm:flex items-center gap-2 pr-3 pl-1.5 py-1 rounded-xl border border-transparent hover:bg-slate-50 hover:border-slate-200 transition text-left">
+              <div class="w-8 h-8 rounded-full bg-steel-100 border border-steel-200 flex items-center justify-center text-[11px] font-bold text-navy-900">AD</div>
+              <div class="leading-tight">
+                <div class="text-xs font-semibold text-slate-800" id="topbar-admin-name">คุณธนพล เจริญทรัพย์</div>
+                <div class="text-[11px] text-slate-400">ผู้ดูแลระบบ (Admin)</div>
+              </div>
+            </button>
+            <a href="overview.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-slate-400"></i>
+              <span class="hidden sm:inline">มุมมองใช้งานปกติ</span>
+            </a>
+            <a href="login.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 text-xs font-medium transition">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">ออกจากระบบ</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN WORKSPACE -->
+      <main class="flex-1 p-5 sm:p-6 lg:p-8 space-y-6 max-w-[1400px] w-full mx-auto">
+
+        <!-- TOP SUMMARY KPI STRIP -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          <div class="msb-card p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">ผู้ใช้งานที่เปิดใช้งานอยู่</span>
+              <div class="w-9 h-9 rounded-xl bg-steel-50 text-steel-600 flex items-center justify-center">
+                <i data-lucide="user-check" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="kpi-active-users">0 / 0</div>
+            <div class="mt-1 text-xs text-slate-400" id="kpi-roles-summary">รองรับ 4 บทบาทหลัก (RBAC)</div>
+          </div>
+
+          <div class="msb-card p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">รายการ Audit Log วันนี้</span>
+              <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                <i data-lucide="activity" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2.5 text-2xl font-bold text-slate-800 tabular-nums" id="kpi-audit-today">0 รายการ</div>
+            <div class="mt-1 text-xs text-slate-400" id="kpi-audit-total">บันทึกสะสมทั้งหมด 0 รายการ</div>
+          </div>
+
+          <div class="msb-card p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">สถานะ Database (MySQL 8.0)</span>
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="database" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2.5 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span class="text-xl font-bold text-slate-800">Online</span>
+              <span id="kpi-db-latency" class="text-xs font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">14 ms</span>
+            </div>
+            <div class="mt-1 text-xs text-slate-400 font-mono">msb_db • PyMySQL Pool 3/10</div>
+          </div>
+
+          <div class="msb-card p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">สถานะ API Service (FastAPI)</span>
+              <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="cpu" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-2.5 flex items-center gap-2">
+              <span class="text-xl font-bold text-slate-800">Healthy</span>
+              <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">99.98%</span>
+            </div>
+            <div class="mt-1 text-xs text-slate-400" id="kpi-error-summary">ข้อผิดพลาดค้างตรวจ 0 รายการ</div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             TAB 1: USER MANAGEMENT (CREATE, EDIT, ROLE, IS_ACTIVE, RESET PWD)
+             ============================================================ -->
+        <section id="panel-users" class="space-y-5">
+          <div class="msb-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+              <div class="relative flex-1 max-w-sm">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="user-search" type="text" oninput="renderUsersTable()" placeholder="ค้นหาชื่อ, username, อีเมล..."
+                  class="w-full pl-10 pr-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-steel-500 transition" />
+              </div>
+              <select id="user-role-filter" onchange="renderUsersTable()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-700">
+                <option value="ALL">ทุก Role</option>
+              </select>
+              <select id="user-active-filter" onchange="renderUsersTable()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-700">
+                <option value="ALL">ทุกสถานะ</option>
+                <option value="ACTIVE">เปิดใช้งาน</option>
+                <option value="INACTIVE">ปิดใช้งาน</option>
+              </select>
+            </div>
+            <button type="button" onclick="openUserModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs sm:text-sm font-medium shadow-sm transition shrink-0">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>สร้างบัญชีผู้ใช้ใหม่</span>
+            </button>
+          </div>
+
+          <div class="msb-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-800">บัญชีผู้ใช้งานทั้งหมดในระบบ</h2>
+                <p class="text-xs text-slate-400 mt-0.5">แก้ไขข้อมูล กำหนด/เปลี่ยน Role เปิด-ปิดสถานะการใช้งาน และรีเซ็ตรหัสผ่าน</p>
+              </div>
+              <span id="users-count-pill" class="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600">0 บัญชี</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="msb-table w-full text-left border-collapse min-w-[820px]">
+                <thead>
+                  <tr>
+                    <th class="py-3.5 px-5">ผู้ใช้งาน / Username</th>
+                    <th class="py-3.5 px-4">อีเมล / แผนก</th>
+                    <th class="py-3.5 px-4">บทบาท (Role)</th>
+                    <th class="py-3.5 px-4 text-center">สถานะ</th>
+                    <th class="py-3.5 px-4">เข้าใช้งานล่าสุด</th>
+                    <th class="py-3.5 px-5 text-right">จัดการบัญชี</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             TAB 2: ROLES & PERMISSIONS (4 CORE RBAC ROLES)
+             ============================================================ -->
+        <section id="panel-roles" class="hidden space-y-5">
+          <div class="msb-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Role และสิทธิ์การเข้าถึง (4-Role RBAC)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">ขอบเขตสิทธิ์การใช้งานของทั้ง 4 บทบาทหลักในระบบ Mungkang Stock Billing</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-steel-50 text-steel-700 border border-steel-200/80 text-xs font-semibold self-start sm:self-auto">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>4 Core Roles</span>
+            </span>
+          </div>
+
+          <div id="roles-card-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- ============================================================
+             TAB 3: AUDIT LOG (FILTER BY USER, ROLE, MODULE, DATE RANGE)
+             ============================================================ -->
+        <section id="panel-audit" class="hidden space-y-5">
+          <div class="msb-card p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-800">ประวัติการใช้งานระบบ (Audit Log)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">ตรวจสอบการล็อกอิน การปรับสต็อก การออก/ยกเลิกเอกสาร และการส่งออกข้อมูลย้อนหลัง</p>
+              </div>
+              <button type="button" onclick="exportAuditCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition self-start sm:self-auto">
+                <i data-lucide="download" class="w-4 h-4 text-steel-600"></i>
+                <span>Export CSV</span>
+              </button>
+            </div>
+
+            <!-- Multi-Criteria Filter Bar -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-2 border-t border-slate-100">
+              <div class="lg:col-span-2 relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="audit-search" type="text" oninput="renderAuditTable()" placeholder="ค้นหา Action หรือรายละเอียด..."
+                  class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 focus:border-steel-500" />
+              </div>
+              <select id="audit-user-filter" onchange="renderAuditTable()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700">
+                <option value="ALL">ผู้ใช้งาน: ทั้งหมด</option>
+              </select>
+              <select id="audit-role-filter" onchange="renderAuditTable()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700">
+                <option value="ALL">Role: ทั้งหมด</option>
+              </select>
+              <select id="audit-module-filter" onchange="renderAuditTable()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700">
+                <option value="ALL">โมดูล: ทั้งหมด</option>
+                <option value="auth">auth (ยืนยันตัวตน/สิทธิ์)</option>
+                <option value="inventory">inventory (คลังสต็อก)</option>
+                <option value="billing">billing (บิล/ภาษี)</option>
+                <option value="document">document (เอกสาร)</option>
+                <option value="reporting">reporting (รายงาน/Export)</option>
+              </select>
+              <button type="button" onclick="resetAuditFilters()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium transition">
+                ล้างตัวกรอง
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              <div class="flex items-center gap-2">
+                <span>ตั้งแต่วันที่:</span>
+                <input id="audit-date-from" type="date" value="2026-12-01" onchange="renderAuditTable()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 tabular-nums" />
+              </div>
+              <div class="flex items-center gap-2">
+                <span>ถึงวันที่:</span>
+                <input id="audit-date-to" type="date" value="2026-12-06" onchange="renderAuditTable()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 tabular-nums" />
+              </div>
+              <span id="audit-match-count" class="ml-auto font-medium text-steel-700">พบ 0 รายการ</span>
+            </div>
+          </div>
+
+          <div class="msb-card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="msb-table w-full text-left border-collapse min-w-[820px]">
+                <thead>
+                  <tr>
+                    <th class="py-3.5 px-5">วัน-เวลา</th>
+                    <th class="py-3.5 px-4">ผู้ใช้งาน / Role</th>
+                    <th class="py-3.5 px-4">โมดูล</th>
+                    <th class="py-3.5 px-4">เหตุการณ์ (Action)</th>
+                    <th class="py-3.5 px-5">รายละเอียด</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             TAB 4: SYSTEM, DATABASE & CLOUD API MONITOR
+             ============================================================ -->
+        <section id="panel-monitor" class="hidden space-y-5">
+          <!-- API & Database Health Cards -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- FastAPI Service Card -->
+            <div class="msb-card p-6 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="server" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-base font-bold text-slate-800">FastAPI Backend Service</h3>
+                    <p class="text-xs text-slate-400">Cloud Container • ap-southeast-1 (Singapore)</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Operational
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400">Response Avg</div>
+                  <div id="mon-api-latency" class="text-base font-bold text-slate-800 tabular-nums mt-0.5">42 ms</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400">Uptime (30d)</div>
+                  <div class="text-base font-bold text-emerald-700 tabular-nums mt-0.5">99.98%</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400">Active Workers</div>
+                  <div class="text-base font-bold text-slate-800 tabular-nums mt-0.5">4 / 4</div>
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-1 text-xs">
+                <div class="text-slate-500 font-medium">สถานะ API รายโมดูล</div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div class="px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/60 text-center">
+                    <div class="font-mono font-semibold text-slate-700">auth</div>
+                    <div class="text-[10px] text-emerald-700 mt-0.5">200 OK</div>
+                  </div>
+                  <div class="px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/60 text-center">
+                    <div class="font-mono font-semibold text-slate-700">inventory</div>
+                    <div class="text-[10px] text-emerald-700 mt-0.5">200 OK</div>
+                  </div>
+                  <div class="px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/60 text-center">
+                    <div class="font-mono font-semibold text-slate-700">billing</div>
+                    <div class="text-[10px] text-emerald-700 mt-0.5">200 OK</div>
+                  </div>
+                  <div class="px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/60 text-center">
+                    <div class="font-mono font-semibold text-slate-700">document</div>
+                    <div class="text-[10px] text-emerald-700 mt-0.5">200 OK</div>
+                  </div>
+                  <div class="px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/60 text-center col-span-2 sm:col-span-1">
+                    <div class="font-mono font-semibold text-slate-700">reporting</div>
+                    <div class="text-[10px] text-emerald-700 mt-0.5">200 OK</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MySQL Database Card -->
+            <div class="msb-card p-6 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="database" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-base font-bold text-slate-800">MySQL 8.0 Cloud Database</h3>
+                    <p class="text-xs text-slate-400 font-mono">msb_db • InnoDB • utf8mb4_unicode_ci</p>
+                  </div>
+                </div>
+                <button type="button" onclick="runHealthPing()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-steel-600"></i>
+                  <span>ทดสอบ Ping</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400">Query Ping</div>
+                  <div id="mon-db-ping" class="text-base font-bold text-emerald-700 tabular-nums mt-0.5">14 ms</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400">PyMySQL Pool</div>
+                  <div class="text-base font-bold text-slate-800 tabular-nums mt-0.5">3 / 10</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400">Tables / Views</div>
+                  <div class="text-base font-bold text-slate-800 tabular-nums mt-0.5">14 / 3</div>
+                </div>
+              </div>
+
+              <div class="space-y-2 text-xs">
+                <div class="flex justify-between text-slate-500">
+                  <span>พื้นที่จัดเก็บฐานข้อมูล (Cloud Storage)</span>
+                  <span class="font-semibold text-slate-700 tabular-nums">128 MB / 10 GB (1.3%)</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div class="h-full bg-steel-500 rounded-full" style="width: 14%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400 pt-1">
+                  <span>Slow Queries (24h): <strong class="text-emerald-700">0</strong></span>
+                  <span id="mon-last-check">ตรวจเช็คล่าสุด: 2026-12-06 10:50</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Backend Error Summary Table -->
+          <div class="msb-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-800">สรุปข้อผิดพลาดของระบบหลังบ้าน (Recent Backend Errors)</h3>
+                <p class="text-xs text-slate-400 mt-0.5">มอนิเตอร์ข้อผิดพลาด API/Service แบบย่อเพื่อแจ้งเตือนและปิดงานบน Cloud</p>
+              </div>
+              <span id="mon-error-badge" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium">0 รายการ</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="msb-table w-full text-left border-collapse min-w-[820px]">
+                <thead>
+                  <tr>
+                    <th class="py-3.5 px-5">เวลา</th>
+                    <th class="py-3.5 px-4">Service / Code</th>
+                    <th class="py-3.5 px-4">Endpoint &amp; ประเภท</th>
+                    <th class="py-3.5 px-4">ข้อความระบบ</th>
+                    <th class="py-3.5 px-4 text-center">สถานะ</th>
+                    <th class="py-3.5 px-5 text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="errors-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             TAB 5: BACKUP & RESTORE
+             ============================================================ -->
+        <section id="panel-backup" class="hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="msb-card p-6 space-y-4">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-steel-50 text-steel-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="hard-drive-download" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-slate-800">สำรองข้อมูลระบบ (Export Backup JSON)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">ดาวน์โหลดฐานข้อมูลทั้งหมด (ผู้ใช้, Roles, สินค้า, บิล และ Audit Log)</p>
+                </div>
+              </div>
+              <div>
+                <label for="backup-note" class="block text-xs font-medium text-slate-600 mb-1.5">หมายเหตุการสำรองข้อมูล</label>
+                <input id="backup-note" type="text" value="สำรองข้อมูลประจำวันจาก Backend Console"
+                  class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-700 focus:border-steel-500" />
+              </div>
+              <button type="button" onclick="handleDownloadBackup()"
+                class="w-full py-2.5 px-4 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-medium flex items-center justify-center gap-2 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>สร้างและดาวน์โหลดไฟล์ Backup (.json)</span>
+              </button>
+            </div>
+
+            <div class="msb-card p-6 space-y-4">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-slate-800">กู้คืนข้อมูล (Restore Backup)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">นำเข้าไฟล์ `.json` ที่สำรองไว้เพื่อย้อนคืนข้อมูลระบบ</p>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <input id="restore-file-input" type="file" accept=".json,application/json"
+                  class="flex-1 text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-steel-50 file:text-steel-700 hover:file:bg-steel-100 border border-slate-200 rounded-xl p-1.5" />
+                <button type="button" onclick="handleRestoreBackup()"
+                  class="px-4 py-2.5 rounded-xl bg-steel-600 hover:bg-steel-700 text-white text-xs sm:text-sm font-medium transition shrink-0">
+                  กู้คืนข้อมูล
+                </button>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span class="text-xs text-slate-400">ล้างข้อมูลทดลองกลับสู่ค่าเริ่มต้น</span>
+                <button type="button" onclick="MSBShell.confirmReset()" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition">
+                  รีเซ็ตข้อมูลเดโม
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="msb-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+              <h3 class="text-base font-bold text-slate-800">ประวัติการสำรองข้อมูล</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="msb-table w-full text-left border-collapse min-w-[700px]">
+                <thead>
+                  <tr>
+                    <th class="py-3.5 px-5">ชื่อไฟล์</th>
+                    <th class="py-3.5 px-4">วัน-เวลา</th>
+                    <th class="py-3.5 px-4">ประเภท</th>
+                    <th class="py-3.5 px-4 text-right">ขนาด</th>
+                    <th class="py-3.5 px-5">ผู้ดำเนินการ / หมายเหตุ</th>
+                  </tr>
+                </thead>
+                <tbody id="backups-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 1: CREATE / EDIT USER
+       ============================================================ -->
+  <div id="user-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-white border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800" id="user-modal-title">สร้างบัญชีผู้ใช้ใหม่</h3>
+        <button onclick="closeUserModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveUser(event)" class="p-6 space-y-4">
+        <input type="hidden" id="um-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ-สกุล *</label>
+            <input id="um-name" required placeholder="คุณตัวอย่าง ใจดี" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-steel-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Username *</label>
+            <input id="um-username" required placeholder="staff_01" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:border-steel-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">อีเมลเข้าใช้งาน *</label>
+            <input id="um-email" type="email" required placeholder="staff@mungkang.co.th" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-steel-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">แผนก</label>
+            <input id="um-dept" placeholder="เช่น ฝ่ายขายและการตลาด" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-steel-500" />
+          </div>
+        </div>
+        <div id="um-password-group" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="um-password" class="block text-xs font-medium text-slate-600">รหัสผ่าน *</label>
+              <button type="button" onclick="generateNewUserPassword()" class="text-[11px] font-medium text-steel-600 hover:text-navy-900">สุ่มรหัสผ่าน</button>
+            </div>
+            <div class="relative">
+              <input id="um-password" type="password" minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร"
+                class="w-full rounded-xl border border-slate-200 pl-3 pr-9 py-2 text-sm focus:border-steel-500" />
+              <button type="button" onclick="toggleNewUserPassword()" aria-label="แสดงหรือซ่อนรหัสผ่าน"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+                <i id="um-pwd-eye" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="um-password-confirm" class="block text-xs font-medium text-slate-600 mb-1">ยืนยันรหัสผ่าน *</label>
+            <input id="um-password-confirm" type="password" minlength="6" placeholder="กรอกรหัสผ่านอีกครั้ง"
+              class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-steel-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">กำหนดบทบาท (Role) *</label>
+            <select id="um-role" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white focus:border-steel-500"></select>
+          </div>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <input id="um-active" type="checkbox" checked class="rounded border-slate-300 text-navy-900" />
+            <span class="text-xs font-medium text-slate-700">เปิดใช้งานบัญชี</span>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeUserModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-medium">บันทึกบัญชีผู้ใช้</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 2: RESET PASSWORD
+       ============================================================ -->
+  <div id="reset-pwd-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-white border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800">รีเซ็ตรหัสผ่านผู้ใช้งาน</h3>
+        <button onclick="closeResetPwdModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleResetPassword(event)" class="p-6 space-y-4">
+        <input type="hidden" id="rp-id" />
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+          <div class="text-slate-400">บัญชีที่จะรีเซ็ตรหัสผ่าน</div>
+          <div class="text-sm font-bold text-slate-800 mt-0.5" id="rp-user-name">-</div>
+          <div class="text-slate-500 font-mono" id="rp-user-email">-</div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-medium text-slate-600">รหัสผ่านชั่วคราวใหม่ *</label>
+            <button type="button" onclick="generateTempPassword()" class="text-xs font-medium text-steel-600 hover:text-navy-900">สุ่มรหัสผ่านอัตโนมัติ</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="rp-password" type="text" required minlength="6" class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono text-slate-800 focus:border-steel-500" />
+            <button type="button" onclick="copyTempPassword()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-medium">คัดลอก</button>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeResetPwdModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium">ยืนยันรีเซ็ตรหัสผ่าน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 3: CONFIRM DELETE USER
+       ============================================================ -->
+  <div id="delete-user-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-white border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-rose-700 flex items-center gap-2">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>ยืนยันการลบบัญชีผู้ใช้</span>
+        </h3>
+        <button type="button" onclick="closeDeleteUserModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <input type="hidden" id="du-id" />
+        <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/80 text-xs">
+          <div class="text-rose-600 font-medium">บัญชีที่จะลบออกจากระบบถาวร</div>
+          <div class="text-sm font-bold text-slate-800 mt-1" id="du-user-name">-</div>
+          <div class="text-slate-600 font-mono mt-0.5" id="du-user-email">-</div>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          เมื่อยืนยันแล้ว บัญชีนี้จะไม่สามารถเข้าสู่ระบบได้อีก (ประวัติเอกสารและ Audit Log เดิมในฐานข้อมูลจะยังคงถูกเก็บรักษาไว้)
+        </p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeDeleteUserModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+          <button type="button" onclick="handleConfirmDeleteUser()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition">ยืนยันลบบัญชี</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TAB_TITLES = {
+      users: 'จัดการผู้ใช้งาน (Users Management)',
+      roles: 'Role & สิทธิ์การเข้าถึง (RBAC)',
+      audit: 'ประวัติการใช้งานระบบ (Audit Log)',
+      monitor: 'สถานะระบบ ฐานข้อมูล & Cloud Monitor',
+      backup: 'สำรองและกู้คืนข้อมูล (Backup & Restore)'
+    };
+
+    const MODULE_BADGES = {
+      auth: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      inventory: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      billing: 'bg-steel-50 text-navy-900 border-steel-200',
+      document: 'bg-sky-50 text-sky-700 border-sky-200',
+      reporting: 'bg-amber-50 text-amber-700 border-amber-200'
+    };
+
+    function initAdminConsole() {
+      const role = MSBStore.getCurrentRole();
+      if (!role.canManageSystem) {
+        MSBStore.addAuditLog('DENIED_BACKEND_CONSOLE', 'auth', `ปฏิเสธการเข้าถึง Backend Console จากสิทธิ์ ${role.label}`, 'warning');
+        document.getElementById('admin-access-denied').classList.remove('hidden');
+        document.getElementById('denied-role-text').innerHTML =
+          `บัญชีปัจจุบันของคุณคือ <strong class="text-slate-700">${role.label} (${role.thaiLabel})</strong><br />หน้าต่าง Backend Console สงวนสิทธิ์เฉพาะ <strong>Admin</strong> เท่านั้น`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      document.getElementById('admin-console-app').classList.remove('hidden');
+      document.getElementById('topbar-admin-name').textContent = role.user;
+      if (localStorage.getItem('msb_sidebar_collapsed') === '1') {
+        document.getElementById('admin-sidebar').classList.add('is-collapsed');
+      }
+
+      refreshAll();
+    }
+
+    function refreshAll() {
+      populateRoleDropdowns();
+      populateAuditFilters();
+      renderSummaryKPIs();
+      renderUsersTable();
+      renderRolesGrid();
+      renderAuditTable();
+      renderSystemErrors();
+      renderBackupsTable();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleAdminSidebar(forceOpen) {
+      const sb = document.getElementById('admin-sidebar');
+      const bd = document.getElementById('admin-mobile-backdrop');
+      if (!sb || !bd) return;
+
+      if (window.innerWidth >= 1024) {
+        const shouldCollapse = forceOpen === undefined ? !sb.classList.contains('is-collapsed') : !forceOpen;
+        sb.classList.toggle('is-collapsed', shouldCollapse);
+        try {
+          localStorage.setItem('msb_sidebar_collapsed', shouldCollapse ? '1' : '0');
+        } catch (e) {}
+        return;
+      }
+
+      const shouldOpen = forceOpen === undefined ? sb.classList.contains('-translate-x-full') : Boolean(forceOpen);
+      sb.classList.toggle('-translate-x-full', !shouldOpen);
+      bd.classList.toggle('hidden', !shouldOpen);
+    }
+
+    function switchTab(tabId) {
+      ['users', 'roles', 'audit', 'monitor', 'backup'].forEach((id) => {
+        const panel = document.getElementById('panel-' + id);
+        if (panel) panel.classList.toggle('hidden', id !== tabId);
+      });
+
+      document.querySelectorAll('.admin-nav-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.className = `admin-nav-btn ${isActive ? 'nav-link-active' : 'nav-link-idle'} w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition`;
+        const icon = btn.querySelector('svg, i');
+        if (icon) icon.className = `w-[18px] h-[18px] shrink-0 ${isActive ? 'text-steel-600' : 'text-slate-400'}`;
+      });
+
+      document.getElementById('topbar-tab-title').textContent = TAB_TITLES[tabId] || '';
+      if (window.innerWidth < 1024) toggleAdminSidebar(false);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSummaryKPIs() {
+      const state = MSBStore.loadState();
+      const activeUsers = state.users.filter((u) => u.is_active).length;
+      const todayLogs = state.auditLogs.filter((l) => String(l.timestamp).startsWith('2026-12-06')).length;
+      const openErrors = (state.systemErrors || []).filter((e) => e.status !== 'Resolved').length;
+
+      document.getElementById('kpi-active-users').textContent = `${activeUsers} / ${state.users.length} บัญชี`;
+      document.getElementById('kpi-roles-summary').textContent = 'รองรับ 4 บทบาทหลัก (RBAC)';
+      document.getElementById('kpi-audit-today').textContent = `${todayLogs} รายการ`;
+      document.getElementById('kpi-audit-total').textContent = `บันทึกสะสมทั้งหมด ${state.auditLogs.length} รายการ`;
+      document.getElementById('nav-audit-badge').textContent = state.auditLogs.length;
+      document.getElementById('kpi-error-summary').textContent =
+        openErrors === 0 ? 'ไม่พบข้อผิดพลาดค้างตรวจสอบ' : `พบข้อผิดพลาดรอตรวจสอบ ${openErrors} รายการ`;
+    }
+
+    function populateRoleDropdowns() {
+      const coreRoles = Object.values(MSBStore.ROLES);
+      const filterEl = document.getElementById('user-role-filter');
+      const modalSel = document.getElementById('um-role');
+      const prevFilter = filterEl.value;
+
+      filterEl.innerHTML =
+        '<option value="ALL">ทุก Role</option>' +
+        coreRoles.map((r) => `<option value="${r.id}">${r.label}</option>`).join('');
+      if (prevFilter) filterEl.value = prevFilter;
+
+      modalSel.innerHTML = coreRoles
+        .map((r) => `<option value="${r.id}">${r.label} — ${r.thaiLabel}</option>`)
+        .join('');
+    }
+
+    function populateAuditFilters() {
+      const state = MSBStore.loadState();
+      const userSel = document.getElementById('audit-user-filter');
+      const roleSel = document.getElementById('audit-role-filter');
+      const prevUser = userSel.value;
+      const prevRole = roleSel.value;
+
+      const actors = [...new Set(state.auditLogs.map((l) => l.actor))];
+      const roles = [...new Set(state.auditLogs.map((l) => l.role))];
+
+      userSel.innerHTML = '<option value="ALL">ผู้ใช้งาน: ทั้งหมด</option>' + actors.map((a) => `<option value="${a}">${a}</option>`).join('');
+      roleSel.innerHTML = '<option value="ALL">Role: ทั้งหมด</option>' + roles.map((r) => `<option value="${r}">${r}</option>`).join('');
+
+      if (actors.includes(prevUser)) userSel.value = prevUser;
+      if (roles.includes(prevRole)) roleSel.value = prevRole;
+    }
+
+    function renderUsersTable() {
+      const state = MSBStore.loadState();
+      const allRoles = MSBStore.getAllRoles();
+      const q = (document.getElementById('user-search').value || '').trim().toLowerCase();
+      const roleFilter = document.getElementById('user-role-filter').value;
+      const activeFilter = document.getElementById('user-active-filter').value;
+
+      const list = state.users.filter((u) => {
+        const matchQ =
+          !q ||
+          u.name.toLowerCase().includes(q) ||
+          (u.username || '').toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q);
+        const matchRole = roleFilter === 'ALL' || u.roleId === roleFilter;
+        const matchActive =
+          activeFilter === 'ALL' ||
+          (activeFilter === 'ACTIVE' && u.is_active) ||
+          (activeFilter === 'INACTIVE' && !u.is_active);
+        return matchQ && matchRole && matchActive;
+      });
+
+      document.getElementById('users-count-pill').textContent = `${list.length} บัญชี`;
+      const tbody = document.getElementById('users-tbody');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400">ไม่พบบัญชีผู้ใช้ที่ตรงกับเงื่อนไข</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map((u) => {
+          const r = allRoles.find((item) => item.id === u.roleId) || { label: u.roleId, thaiLabel: '-', isBuiltIn: false };
+          return `
+            <tr>
+              <td class="py-3.5 px-5">
+                <div class="font-semibold text-slate-800">${u.name}</div>
+                <div class="text-[11px] font-mono text-slate-400">${u.id} • @${u.username || '-'}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="text-xs font-mono text-steel-700">${u.email}</div>
+                <div class="text-[11px] text-slate-400">${u.department || r.thaiLabel}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                  r.isBuiltIn ? 'bg-steel-50 text-navy-900 border border-steel-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                }">
+                  ${r.label}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <button type="button" onclick="handleToggleUser('${u.id}')" ${u.id === 'U001' ? 'disabled' : ''}
+                  title="${u.id === 'U001' ? 'ไม่สามารถปิด Admin หลัก' : 'คลิกเพื่อสลับสถานะ is_active'}"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                    u.is_active
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+                  } ${u.id === 'U001' ? 'opacity-75 cursor-default' : 'cursor-pointer'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${u.is_active ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  <span>${u.is_active ? 'Active' : 'Inactive'}</span>
+                </button>
+              </td>
+              <td class="py-3.5 px-4 text-xs text-slate-500 tabular-nums">
+                <div>${u.lastLogin}</div>
+                <div class="text-[10px] text-slate-400">Pwd: ${u.passwordUpdatedAt || '-'}</div>
+              </td>
+              <td class="py-3.5 px-5 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="openUserModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+                    แก้ไข
+                  </button>
+                  <button type="button" onclick="openResetPwdModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium transition" title="รีเซ็ตรหัสผ่าน">
+                    รีเซ็ตรหัส
+                  </button>
+                  ${
+                    u.id === 'U001'
+                      ? ''
+                      : `<button type="button" onclick="openDeleteUserModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition" title="ลบบัญชีผู้ใช้">
+                          ลบ
+                        </button>`
+                  }
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function renderRolesGrid() {
+      const state = MSBStore.loadState();
+      const coreRoles = Object.values(MSBStore.ROLES);
+      const grid = document.getElementById('roles-card-grid');
+
+      grid.innerHTML = coreRoles
+        .map((r) => {
+          const userCount = state.users.filter((u) => u.roleId === r.id).length;
+          const tags = r.permissions.split('•').map((s) => s.trim());
+
+          return `
+            <div class="msb-card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h3 class="text-base font-bold text-slate-800">${r.label}</h3>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Core Role</span>
+                    </div>
+                    <div class="text-xs text-slate-400 mt-0.5">${r.thaiLabel} • <span class="font-mono">${r.id}</span></div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg bg-steel-50 text-steel-700 text-xs font-semibold shrink-0">${userCount} ผู้ใช้</span>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 mt-3.5">
+                  ${tags
+                    .map((t) => `<span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-600">${t}</span>`)
+                    .join('')}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                <span>สิทธิ์เข้าถึง: ${r.allowedPages.length} โมดูล</span>
+                <span>เอกสาร: ${r.allowedDocTypes.length} ประเภท</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAuditTable() {
+      const state = MSBStore.loadState();
+      const q = (document.getElementById('audit-search').value || '').trim().toLowerCase();
+      const userF = document.getElementById('audit-user-filter').value;
+      const roleF = document.getElementById('audit-role-filter').value;
+      const modF = document.getElementById('audit-module-filter').value;
+      const fromF = document.getElementById('audit-date-from').value;
+      const toF = document.getElementById('audit-date-to').value;
+
+      const filtered = state.auditLogs.filter((l) => {
+        const logDate = String(l.timestamp || '').slice(0, 10);
+        const modKey = String(l.module || '').toLowerCase();
+        const matchQ = !q || l.action.toLowerCase().includes(q) || l.detail.toLowerCase().includes(q) || l.actor.toLowerCase().includes(q);
+        const matchU = userF === 'ALL' || l.actor === userF;
+        const matchR = roleF === 'ALL' || l.role === roleF;
+        const matchM = modF === 'ALL' || modKey === modF;
+        const matchFrom = !fromF || !logDate || logDate >= fromF;
+        const matchTo = !toF || !logDate || logDate <= toF;
+        return matchQ && matchU && matchR && matchM && matchFrom && matchTo;
+      });
+
+      document.getElementById('audit-match-count').textContent = `พบ ${filtered.length} รายการ`;
+      const tbody = document.getElementById('audit-tbody');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-slate-400">ไม่พบประวัติการใช้งานในช่วงเวลาหรือเงื่อนไขที่เลือก</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((l) => {
+          const modKey = String(l.module || 'auth').toLowerCase();
+          const modCls = MODULE_BADGES[modKey] || 'bg-slate-50 text-slate-600 border-slate-200';
+          return `
+            <tr>
+              <td class="py-3.5 px-5 text-xs text-slate-500 tabular-nums whitespace-nowrap">${l.timestamp}</td>
+              <td class="py-3.5 px-4">
+                <div class="text-xs font-semibold text-slate-800">${l.actor}</div>
+                <div class="text-[11px] text-slate-400">${l.role}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono border ${modCls}">${modKey}</span>
+              </td>
+              <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700">${l.action}</td>
+              <td class="py-3.5 px-5 text-xs sm:text-sm text-slate-600">${l.detail}</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function resetAuditFilters() {
+      document.getElementById('audit-search').value = '';
+      document.getElementById('audit-user-filter').value = 'ALL';
+      document.getElementById('audit-role-filter').value = 'ALL';
+      document.getElementById('audit-module-filter').value = 'ALL';
+      document.getElementById('audit-date-from').value = '2026-12-01';
+      document.getElementById('audit-date-to').value = '2026-12-06';
+      renderAuditTable();
+    }
+
+    function exportAuditCSV() {
+      const state = MSBStore.loadState();
+      const headers = ['Timestamp', 'Actor', 'Role', 'Module', 'Action', 'Detail'];
+      const lines = [headers.join(',')];
+      state.auditLogs.forEach((l) => {
+        lines.push([l.timestamp, `"${l.actor}"`, `"${l.role}"`, l.module, l.action, `"${String(l.detail).replace(/"/g, '""')}"`].join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MSB_Audit_Log_20261206.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+
+      MSBStore.addAuditLog('EXPORT_AUDIT_LOG', 'reporting', 'ส่งออกไฟล์ Audit Log (MSB_Audit_Log_20261206.csv)', 'info');
+      MSBShell.showToast('ส่งออกไฟล์ Audit Log (CSV) เรียบร้อยแล้ว', 'success');
+      refreshAll();
+    }
+
+    function renderSystemErrors() {
+      const state = MSBStore.loadState();
+      const list = state.systemErrors || [];
+      const openCount = list.filter((e) => e.status !== 'Resolved').length;
+      document.getElementById('mon-error-badge').textContent = openCount > 0 ? `รอตรวจสอบ ${openCount} รายการ` : 'ทั้งหมดปกติ (Resolved)';
+
+      const tbody = document.getElementById('errors-tbody');
+      tbody.innerHTML = list
+        .map((e) => {
+          const isResolved = e.status === 'Resolved';
+          return `
+            <tr>
+              <td class="py-3.5 px-5 text-xs text-slate-500 tabular-nums whitespace-nowrap">${e.timestamp}</td>
+              <td class="py-3.5 px-4">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${
+                  e.code.startsWith('5') ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
+                }">${e.code}</span>
+                <div class="text-[11px] text-slate-400 font-mono mt-0.5">${e.service}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="text-xs font-mono font-semibold text-slate-700">${e.endpoint}</div>
+                <div class="text-[11px] text-slate-400 font-mono">${e.type}</div>
+              </td>
+              <td class="py-3.5 px-4 text-xs text-slate-600 max-w-md">${e.message}</td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  isResolved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
+                }">${e.status}</span>
+              </td>
+              <td class="py-3.5 px-5 text-right">
+                ${
+                  isResolved
+                    ? '<span class="text-xs text-slate-400">ปิดแล้ว</span>'
+                    : `<button type="button" onclick="handleResolveError('${e.id}')" class="px-3 py-1.5 rounded-lg bg-steel-50 hover:bg-steel-100 text-steel-700 border border-steel-200 text-xs font-medium transition">ปิดงาน</button>`
+                }
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function runHealthPing() {
+      const dbMs = Math.floor(Math.random() * 10) + 10;
+      const apiMs = Math.floor(Math.random() * 20) + 32;
+      const now = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('kpi-db-latency').textContent = `${dbMs} ms`;
+      document.getElementById('mon-db-ping').textContent = `${dbMs} ms`;
+      document.getElementById('mon-api-latency').textContent = `${apiMs} ms`;
+      document.getElementById('mon-last-check').textContent = `ตรวจเช็คล่าสุด: 2026-12-06 ${now}`;
+      MSBShell.showToast(`Health Check ผ่านปกติ (DB: ${dbMs} ms • API: ${apiMs} ms)`, 'success');
+    }
+
+    function handleResolveError(errorId) {
+      const res = MSBStore.resolveSystemError(errorId);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      MSBShell.showToast('อัปเดตสถานะข้อผิดพลาดเป็น Resolved แล้ว', 'success');
+      refreshAll();
+    }
+
+    function renderBackupsTable() {
+      const state = MSBStore.loadState();
+      document.getElementById('backups-tbody').innerHTML = state.backups
+        .map(
+          (b) => `
+          <tr>
+            <td class="py-3.5 px-5 font-mono text-xs font-semibold text-slate-800">${b.filename}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500 tabular-nums">${b.createdAt}</td>
+            <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-steel-50 text-steel-700 border border-steel-200">${b.type}</span></td>
+            <td class="py-3.5 px-4 text-right text-xs font-semibold tabular-nums text-slate-700">${b.sizeKb} KB</td>
+            <td class="py-3.5 px-5 text-xs">
+              <div class="font-medium text-slate-800">${b.createdBy}</div>
+              <div class="text-slate-400">${b.note}</div>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    // --- User Modals & Actions ---
+    function openUserModal(userId) {
+      populateRoleDropdowns();
+      const state = MSBStore.loadState();
+      const u = userId ? state.users.find((item) => item.id === userId) : null;
+      document.getElementById('user-modal-title').textContent = u ? 'แก้ไขบัญชีผู้ใช้งาน' : 'สร้างบัญชีผู้ใช้ใหม่';
+      document.getElementById('um-id').value = u ? u.id : '';
+      document.getElementById('um-name').value = u ? u.name : '';
+      document.getElementById('um-username').value = u ? u.username || '' : '';
+      document.getElementById('um-email').value = u ? u.email : '';
+      document.getElementById('um-dept').value = u ? u.department || '' : '';
+      document.getElementById('um-role').value = u ? u.roleId : 'sale';
+      document.getElementById('um-active').checked = u ? Boolean(u.is_active) : true;
+      document.getElementById('um-active').disabled = u && u.id === 'U001';
+
+      const pwdGroup = document.getElementById('um-password-group');
+      const pwdInput = document.getElementById('um-password');
+      const pwdConfirm = document.getElementById('um-password-confirm');
+      const pwdEye = document.getElementById('um-pwd-eye');
+      pwdInput.value = '';
+      pwdConfirm.value = '';
+      pwdInput.type = 'password';
+      pwdConfirm.type = 'password';
+      if (pwdEye) pwdEye.setAttribute('data-lucide', 'eye');
+      if (u) {
+        pwdGroup.classList.add('hidden');
+        pwdInput.required = false;
+        pwdConfirm.required = false;
+      } else {
+        pwdGroup.classList.remove('hidden');
+        pwdInput.required = true;
+        pwdConfirm.required = true;
+      }
+
+      document.getElementById('user-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleNewUserPassword() {
+      const pwdInput = document.getElementById('um-password');
+      const pwdConfirm = document.getElementById('um-password-confirm');
+      const pwdEye = document.getElementById('um-pwd-eye');
+      const show = pwdInput.type === 'password';
+      pwdInput.type = show ? 'text' : 'password';
+      pwdConfirm.type = show ? 'text' : 'password';
+      if (pwdEye) pwdEye.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function generateNewUserPassword() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
+      let pwd = 'MSB-';
+      for (let i = 0; i < 6; i++) pwd += chars[Math.floor(Math.random() * chars.length)];
+      const pwdInput = document.getElementById('um-password');
+      const pwdConfirm = document.getElementById('um-password-confirm');
+      const pwdEye = document.getElementById('um-pwd-eye');
+      pwdInput.value = pwd;
+      pwdConfirm.value = pwd;
+      pwdInput.type = 'text';
+      pwdConfirm.type = 'text';
+      if (pwdEye) pwdEye.setAttribute('data-lucide', 'eye-off');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeUserModal() {
+      document.getElementById('user-modal').classList.add('hidden');
+    }
+
+    function handleSaveUser(e) {
+      e.preventDefault();
+      const existingId = document.getElementById('um-id').value || null;
+      const password = document.getElementById('um-password').value;
+      const passwordConfirm = document.getElementById('um-password-confirm').value;
+
+      if (!existingId) {
+        if (!password || password.length < 6) {
+          MSBShell.showToast('กรุณากำหนดรหัสผ่านอย่างน้อย 6 ตัวอักษร', 'error');
+          return;
+        }
+        if (password !== passwordConfirm) {
+          MSBShell.showToast('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน', 'error');
+          return;
+        }
+      }
+
+      const payload = {
+        id: existingId,
+        name: document.getElementById('um-name').value.trim(),
+        username: document.getElementById('um-username').value.trim(),
+        email: document.getElementById('um-email').value.trim(),
+        department: document.getElementById('um-dept').value.trim(),
+        roleId: document.getElementById('um-role').value,
+        is_active: document.getElementById('um-active').checked
+      };
+      if (!existingId) {
+        payload.password = password;
+      }
+
+      const res = MSBStore.saveUser(payload);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      closeUserModal();
+      MSBShell.showToast(existingId ? 'บันทึกการแก้ไขบัญชีผู้ใช้เรียบร้อยแล้ว' : 'สร้างบัญชีผู้ใช้และตั้งรหัสผ่านเรียบร้อยแล้ว', 'success');
+      refreshAll();
+    }
+
+    function handleToggleUser(userId) {
+      const res = MSBStore.toggleUserStatus(userId);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      MSBShell.showToast(`อัปเดตสถานะ is_active ของ ${res.user.name} เป็น ${res.user.is_active ? 'Active' : 'Inactive'}`, 'info');
+      refreshAll();
+    }
+
+    // --- Password Reset Modal ---
+    function openResetPwdModal(userId) {
+      const state = MSBStore.loadState();
+      const u = state.users.find((item) => item.id === userId);
+      if (!u) return;
+      document.getElementById('rp-id').value = u.id;
+      document.getElementById('rp-user-name').textContent = u.name;
+      document.getElementById('rp-user-email').textContent = `${u.email} (@${u.username || '-'})`;
+      generateTempPassword();
+      document.getElementById('reset-pwd-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeResetPwdModal() {
+      document.getElementById('reset-pwd-modal').classList.add('hidden');
+    }
+
+    function generateTempPassword() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
+      let pwd = 'MSB-';
+      for (let i = 0; i < 6; i++) pwd += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById('rp-password').value = pwd;
+    }
+
+    function copyTempPassword() {
+      const val = document.getElementById('rp-password').value;
+      if (navigator.clipboard) navigator.clipboard.writeText(val);
+      MSBShell.showToast('คัดลอกรหัสผ่านชั่วคราวแล้ว', 'info');
+    }
+
+    function handleResetPassword(e) {
+      e.preventDefault();
+      const id = document.getElementById('rp-id').value;
+      const pwd = document.getElementById('rp-password').value.trim();
+      const res = MSBStore.resetUserPassword(id, pwd);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      closeResetPwdModal();
+      MSBShell.showToast(`รีเซ็ตรหัสผ่านของ ${res.user.name} เรียบร้อยแล้ว`, 'success');
+      refreshAll();
+    }
+
+    // --- Delete User Modal ---
+    function openDeleteUserModal(userId) {
+      const state = MSBStore.loadState();
+      const u = state.users.find((item) => item.id === userId);
+      if (!u) return;
+      document.getElementById('du-id').value = u.id;
+      document.getElementById('du-user-name').textContent = u.name;
+      document.getElementById('du-user-email').textContent = `${u.email} (@${u.username || '-'})`;
+      document.getElementById('delete-user-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeDeleteUserModal() {
+      document.getElementById('delete-user-modal').classList.add('hidden');
+    }
+
+    function handleConfirmDeleteUser() {
+      const id = document.getElementById('du-id').value;
+      const res = MSBStore.deleteUser(id);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      closeDeleteUserModal();
+      MSBShell.showToast(`ลบบัญชี ${res.user.name} ออกจากระบบเรียบร้อยแล้ว`, 'warning');
+      refreshAll();
+    }
+
+    // --- Backup Actions ---
+    function handleDownloadBackup() {
+      const note = document.getElementById('backup-note').value.trim();
+      const res = MSBStore.createBackup(note);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      const blob = new Blob([res.json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = res.record.filename;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      MSBShell.showToast(`ดาวน์โหลดไฟล์สำรองข้อมูล ${res.record.filename} เรียบร้อย`, 'success');
+      refreshAll();
+    }
+
+    function handleRestoreBackup() {
+      const input = document.getElementById('restore-file-input');
+      if (!input.files || !input.files[0]) {
+        MSBShell.showToast('กรุณาเลือกไฟล์ Backup (.json) ก่อนกู้คืน', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        const res = MSBStore.restoreBackup(evt.target.result);
+        if (!res.ok) {
+          MSBShell.showToast(res.error, 'error');
+          return;
+        }
+        MSBShell.showToast('กู้คืนฐานข้อมูลเรียบร้อยแล้ว', 'success');
+        setTimeout(() => window.location.reload(), 500);
+      };
+      reader.readAsText(input.files[0]);
+    }
+
+    window.addEventListener('msb:synced', () => {
+      if (MSBStore.getCurrentRole().canManageSystem) {
+        refreshAll();
+      }
+    });
+
+    initAdminConsole();
+  </script>
+</body>
+</html>

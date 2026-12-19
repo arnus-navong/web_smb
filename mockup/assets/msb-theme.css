@@ -1,89 +1,141 @@
-/* Mungkang Stock Billing (MSB) — Deep Navy & Steel Blue Theme */
+/* Mungkang Stock Billing (MSB) — Calm, Airy & Eye-Friendly Theme */
 :root {
-  --msb-navy-950: #071426;
-  --msb-navy-900: #0D213D;
-  --msb-navy-800: #143157;
-  --msb-navy-700: #1D4273;
-  --msb-steel-600: #2F5B82;
-  --msb-steel-500: #467395;
-  --msb-steel-400: #6592B4;
-  --msb-steel-100: #E8F0F7;
-  --msb-steel-50: #F3F7FB;
-  --msb-surface: #F4F7FA;
-  --msb-border: #DCE6F0;
+  --msb-navy-950: #0B192C;
+  --msb-navy-900: #163252;
+  --msb-navy-800: #1F436B;
+  --msb-navy-700: #295585;
+  --msb-steel-600: #3A6B98;
+  --msb-steel-500: #5284B0;
+  --msb-steel-400: #7DA6C8;
+  --msb-steel-100: #EAF2F8;
+  --msb-steel-50: #F4F8FC;
+  --msb-surface: #F8FAFC;
+  --msb-border: #E6EEF5;
+  --msb-text: #1E293B;
+  --msb-muted: #64748B;
 }
 
 html {
   font-family: 'IBM Plex Sans Thai', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   scroll-behavior: smooth;
+  font-size: 15px;
 }
 
 body {
   background-color: var(--msb-surface);
-  color: #0F233F;
+  color: var(--msb-text);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle architectural grid for Navy hero sections */
+/* Soft serene gradient header surface (replaces heavy dark navy blocks) */
+.msb-soft-hero {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F4F8FC 62%, #EBF3FA 100%);
+  border: 1px solid #E2ECF5;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.025), 0 8px 24px rgba(30, 58, 95, 0.035);
+}
+
+/* Subtle architectural grid kept gently muted for optional accents */
 .msb-navy-grid {
-  background-color: #0D213D;
+  background-color: #163252;
   background-image:
-    radial-gradient(circle at 82% 18%, rgba(70, 115, 149, 0.35) 0%, transparent 45%),
-    radial-gradient(circle at 12% 85%, rgba(47, 91, 130, 0.28) 0%, transparent 40%),
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    radial-gradient(circle at 85% 20%, rgba(125, 166, 200, 0.25) 0%, transparent 48%),
+    radial-gradient(circle at 12% 85%, rgba(82, 132, 176, 0.2) 0%, transparent 42%);
 }
 
 /* Custom sleek scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #EDF2F7;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #B8CADB;
+  background: #CBD8E6;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #467395;
+  background: #94B0CA;
 }
 
-/* Sidebar active indicator */
+/* Light Sidebar navigation states */
 .nav-link-active {
-  background: linear-gradient(90deg, rgba(70, 115, 149, 0.34) 0%, rgba(70, 115, 149, 0.1) 100%);
-  border-left: 3px solid #7EB4DB;
-  color: #FFFFFF !important;
+  background-color: #EDF4FB;
+  color: #163252 !important;
+  box-shadow: inset 3px 0 0 #2F5B82;
 }
 
 .nav-link-idle {
-  border-left: 3px solid transparent;
-  color: #B6CBE0;
+  color: #475569;
 }
 .nav-link-idle:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #FFFFFF;
+  background-color: #F4F8FC;
+  color: #163252;
 }
 
-/* Card elevation */
+/* Smooth collapsible slide-in / slide-out left sidebar (Desktop) */
+@media (min-width: 1024px) {
+  .msb-sidebar-collapsible {
+    transition: width 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease, border-color 0.2s ease;
+    overflow: hidden;
+  }
+  .msb-sidebar-collapsible > * {
+    min-width: 256px;
+  }
+  .msb-sidebar-collapsible.is-collapsed {
+    width: 0 !important;
+    min-width: 0 !important;
+    opacity: 0;
+    border-right-color: transparent !important;
+    pointer-events: none;
+  }
+}
+
+/* Breathable Card elevation */
 .msb-card {
   background: #FFFFFF;
-  border: 1px solid #DCE6F0;
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(13, 33, 61, 0.04), 0 4px 12px rgba(13, 33, 61, 0.025);
+  border: 1px solid var(--msb-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025), 0 4px 16px rgba(15, 23, 42, 0.025);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Clean, low-fatigue table defaults */
+.msb-table thead tr {
+  background-color: #F8FAFC;
+  color: #64748B;
+  border-bottom: 1px solid #E6EEF5;
+}
+.msb-table thead th {
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+}
+.msb-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+.msb-table tbody tr:hover {
+  background-color: #F8FBFE;
+}
+
+/* Soft focus rings for inputs */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
 }
 
 /* Modal & toast transitions */
 @keyframes msbFadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.99);
+    transform: translateY(8px) scale(0.992);
   }
   to {
     opacity: 1;
@@ -95,25 +147,78 @@ body {
   animation: msbFadeUp 0.2s ease-out forwards;
 }
 
-/* Print Stylesheet for Official Thai Tax Invoice / Quotation / Delivery Note */
+/* Print Stylesheet for Official Thai Tax Invoice / Quotation / Delivery Note (A4) */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
 @media print {
-  body * {
-    visibility: hidden !important;
-  }
-  #msb-print-area,
-  #msb-print-area * {
-    visibility: visible !important;
-  }
-  #msb-print-area {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100% !important;
+  html,
+  body {
     background: #FFFFFF !important;
-    padding: 16px !important;
     margin: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
+
+  /* Hide everything on the page except the official bill preview modal */
+  body > *:not(#msb-bill-preview-modal) {
+    display: none !important;
+  }
+
+  /* Unwrap modal positioning, centering, backdrop, animation transform & scroll clipping */
+  #msb-bill-preview-modal,
+  #msb-bill-preview-modal .msb-print-modal-card,
+  #msb-bill-preview-modal .msb-print-scroll-body {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #msb-print-area {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  #msb-print-area .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  #msb-print-area tr,
+  #msb-print-area .msb-print-keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .no-print {
     display: none !important;
   }
