@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Generator
 from urllib.parse import quote_plus
 
+from sqlalchemy import text
 from sqlmodel import Session, SQLModel, create_engine
 
 try:
@@ -69,14 +70,86 @@ def get_session() -> Generator[Session, None, None]:
 get_db = get_session
 
 
+def ensure_schema_migrations() -> None:
+    """Idempotent non-destructive MySQL schema upgrades for existing volumes."""
+    if DATABASE_URL.startswith("sqlite"):
+        return
+    try:
+        with engine.begin() as conn:
+            db_name = conn.execute(text("SELECT DATABASE()")).scalar()
+            if not db_name:
+                return
+
+            # 1. Ensure delivery_orders.status ENUM includes 'partial_delivered'
+            status_type = conn.execute(
+                text(
+                    "SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS "
+                    "WHERE TABLE_SCHEMA = :db AND TABLE_NAME = 'delivery_orders' AND COLUMN_NAME = 'status'"
+                ),
+                {"db": db_name},
+            ).scalar()
+            if status_type and "partial_delivered" not in str(status_type):
+                conn.execute(
+                    text(
+                        "ALTER TABLE delivery_orders MODIFY COLUMN status "
+                        "ENUM('draft','preparing','shipped','partial_delivered','delivered','cancelled') "
+                        "NOT NULL DEFAULT 'delivered'"
+                    )
+                )
+
+            # 2. Ensure delivery_orders.invoice_id exists
+            has_inv_id = conn.execute(
+                text(
+                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS "
+                    "WHERE TABLE_SCHEMA = :db AND TABLE_NAME = 'delivery_orders' AND COLUMN_NAME = 'invoice_id'"
+                ),
+                {"db": db_name},
+            ).scalar()
+            if has_inv_id == 0:
+                conn.execute(
+                    text(
+                        "ALTER TABLE delivery_orders "
+                        "ADD COLUMN invoice_id BIGINT UNSIGNED NULL AFTER quotation_id, "
+                        "ADD KEY idx_delivery_orders_invoice (invoice_id)"
+                    )
+                )
+
+            # 3. Ensure delivery_order_items.delivered_packs exists & backfill delivered rows
+            has_deliv_packs = conn.execute(
+                text(
+                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS "
+                    "WHERE TABLE_SCHEMA = :db AND TABLE_NAME = 'delivery_order_items' AND COLUMN_NAME = 'delivered_packs'"
+                ),
+                {"db": db_name},
+            ).scalar()
+            if has_deliv_packs == 0:
+                conn.execute(
+                    text(
+                        "ALTER TABLE delivery_order_items "
+                        "ADD COLUMN delivered_packs INT UNSIGNED NOT NULL DEFAULT 0 AFTER qty_packs"
+                    )
+                )
+                conn.execute(
+                    text(
+                        "UPDATE delivery_order_items doi "
+                        "JOIN delivery_orders d ON d.id = doi.delivery_order_id "
+                        "SET doi.delivered_packs = doi.qty_packs "
+                        "WHERE d.status IN ('delivered', 'shipped') AND doi.delivered_packs = 0"
+                    )
+                )
+    except Exception as exc:
+        print(f"[MSB DB Migration Warning] {exc}", flush=True)
+
+
 def create_db_and_tables() -> None:
-    """Import all SQLModel table definitions and create tables if missing."""
+    """Import all SQLModel table definitions, create missing tables, and run safe migrations."""
     try:
         from . import models  # noqa: F401
     except ImportError:
         import models  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
+    ensure_schema_migrations()
 
 
 # Alias for compatibility with init_db convention

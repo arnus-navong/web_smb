@@ -119,6 +119,7 @@ class DeliveryOrderStatus(str, enum.Enum):
     DRAFT = "draft"
     PREPARING = "preparing"
     SHIPPED = "shipped"
+    PARTIAL_DELIVERED = "partial_delivered"
     DELIVERED = "delivered"
     CANCELLED = "cancelled"
 
@@ -715,6 +716,10 @@ class DeliveryOrder(SQLModel, table=True):
         default=None,
         sa_column=Column(IDType, ForeignKey("quotations.id", ondelete="SET NULL", onupdate="CASCADE"), nullable=True, index=True),
     )
+    invoice_id: Optional[int] = Field(
+        default=None,
+        sa_column=Column(IDType, nullable=True, index=True),
+    )
     customer_id: int = Field(
         sa_column=Column(IDType, ForeignKey("customers.id", ondelete="RESTRICT", onupdate="CASCADE"), nullable=False)
     )
@@ -766,6 +771,10 @@ class DeliveryOrder(SQLModel, table=True):
         back_populates="delivery_order",
         sa_relationship_kwargs={"cascade": "all, delete-orphan", "order_by": "DeliveryOrderItem.line_no"},
     )
+    shipments: List["DeliveryOrderShipment"] = Relationship(
+        back_populates="delivery_order",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan", "order_by": "DeliveryOrderShipment.round_no"},
+    )
 
 
 class DeliveryOrderItem(SQLModel, table=True):
@@ -794,6 +803,7 @@ class DeliveryOrderItem(SQLModel, table=True):
     units_per_pack: int = Field(default=1, sa_column=Column(Integer, nullable=False, default=1))
     sub_unit_name: str = Field(default="ชิ้น", sa_column=Column(String(30), nullable=False, default="ชิ้น"))
     qty_packs: int = Field(sa_column=Column(Integer, nullable=False))
+    delivered_packs: int = Field(default=0, sa_column=Column(Integer, nullable=False, default=0))
     price_per_pack: Decimal = Field(sa_column=Column(Numeric(12, 2), nullable=False))
     discount_amount: Decimal = Field(
         default=Decimal("0.00"), sa_column=Column(Numeric(12, 2), nullable=False, default=Decimal("0.00"))
@@ -803,6 +813,35 @@ class DeliveryOrderItem(SQLModel, table=True):
     delivery_order: Optional["DeliveryOrder"] = Relationship(back_populates="items")
     product: Optional["Product"] = Relationship()
     product_lot: Optional["ProductLot"] = Relationship()
+
+
+class DeliveryOrderShipment(SQLModel, table=True):
+    __tablename__ = "delivery_order_shipments"
+    __table_args__ = (
+        Index("idx_do_shipments_do_round", "delivery_order_id", "round_no"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
+
+    id: Optional[int] = Field(default=None, sa_column=Column(IDType, primary_key=True, autoincrement=True))
+    delivery_order_id: Optional[int] = Field(
+        default=None,
+        sa_column=Column(IDType, ForeignKey("delivery_orders.id", ondelete="CASCADE", onupdate="CASCADE"), nullable=False),
+    )
+    round_no: int = Field(default=1, sa_column=Column(SmallInteger, nullable=False, default=1))
+    shipped_date: date = Field(sa_column=Column(Date, nullable=False))
+    total_packs: int = Field(default=0, sa_column=Column(Integer, nullable=False, default=0))
+    items_summary: str = Field(sa_column=Column(Text, nullable=False))
+    note: Optional[str] = Field(default=None, sa_column=Column(String(255), nullable=True))
+    created_by: Optional[int] = Field(
+        default=None,
+        sa_column=Column(IDType, ForeignKey("users.id", ondelete="SET NULL", onupdate="CASCADE"), nullable=True),
+    )
+    created_at: Optional[datetime] = Field(
+        default=None, sa_column=Column(DateTime, nullable=False, server_default=func.now())
+    )
+
+    delivery_order: Optional["DeliveryOrder"] = Relationship(back_populates="shipments")
+    creator: Optional["User"] = Relationship()
 
 
 class Invoice(SQLModel, table=True):

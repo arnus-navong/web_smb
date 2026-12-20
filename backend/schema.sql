@@ -286,6 +286,7 @@ CREATE TABLE IF NOT EXISTS `delivery_orders` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `doc_no` VARCHAR(20) NOT NULL COMMENT 'รูปแบบ DO-YYYYMM-XXX',
   `quotation_id` BIGINT UNSIGNED NULL COMMENT 'อ้างอิงใบเสนอราคา (ถ้ามี)',
+  `invoice_id` BIGINT UNSIGNED NULL COMMENT 'อ้างอิงใบกำกับภาษี/ใบแจ้งหนี้ (ถ้ามี)',
   `customer_id` BIGINT UNSIGNED NOT NULL,
   `issue_date` DATE NOT NULL,
   `delivery_date` DATE NOT NULL,
@@ -298,7 +299,7 @@ CREATE TABLE IF NOT EXISTS `delivery_orders` (
   `vat_amount` DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
   `grand_total` DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
   `stock_deducted` TINYINT(1) NOT NULL DEFAULT 1,
-  `status` ENUM('draft', 'preparing', 'shipped', 'delivered', 'cancelled') NOT NULL DEFAULT 'delivered',
+  `status` ENUM('draft', 'preparing', 'shipped', 'partial_delivered', 'delivered', 'cancelled') NOT NULL DEFAULT 'delivered',
   `note` TEXT NULL,
   `created_by` BIGINT UNSIGNED NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -331,6 +332,7 @@ CREATE TABLE IF NOT EXISTS `delivery_order_items` (
   `units_per_pack` INT UNSIGNED NOT NULL DEFAULT 1,
   `sub_unit_name` VARCHAR(30) NOT NULL DEFAULT 'ชิ้น',
   `qty_packs` INT UNSIGNED NOT NULL,
+  `delivered_packs` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'จำนวนแพ็คที่จัดส่งไปแล้วสะสม (ค้างส่ง = qty_packs - delivered_packs)',
   `price_per_pack` DECIMAL(12, 2) NOT NULL,
   `discount_amount` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
   `line_total` DECIMAL(14, 2) NOT NULL,
@@ -349,7 +351,28 @@ CREATE TABLE IF NOT EXISTS `delivery_order_items` (
     FOREIGN KEY (`product_lot_id`) REFERENCES `product_lots` (`id`)
     ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='รายการสินค้าย่อยในใบส่งสินค้า (หน่วย: แพ็ค พร้อมระบุ Lot)';
+  COMMENT='รายการสินค้าย่อยในใบส่งสินค้า (หน่วย: แพ็ค พร้อมระบุ Lot และยอดส่งสะสม)';
+
+CREATE TABLE IF NOT EXISTS `delivery_order_shipments` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `delivery_order_id` BIGINT UNSIGNED NOT NULL,
+  `round_no` SMALLINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'รอบการจัดส่งครั้งที่ 1, 2, 3...',
+  `shipped_date` DATE NOT NULL,
+  `total_packs` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'จำนวนแพ็ครวมที่ส่งในรอบนี้',
+  `items_summary` TEXT NOT NULL COMMENT 'สรุปรายการสินค้าที่ส่งในรอบนี้',
+  `note` VARCHAR(255) NULL,
+  `created_by` BIGINT UNSIGNED NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_do_shipments_do_round` (`delivery_order_id`, `round_no`),
+  CONSTRAINT `fk_do_shipments_do`
+    FOREIGN KEY (`delivery_order_id`) REFERENCES `delivery_orders` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_do_shipments_user`
+    FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='ประวัติรอบการจัดส่งสินค้า (ทยอยส่ง/ส่งยอดค้างส่ง) อ้างอิงใบส่งสินค้าเดิม';
 
 -- 4.3 ใบเสร็จ / ใบกำกับภาษี / ใบแจ้งหนี้ (Invoices — ออกโดย Accounting / Admin)
 CREATE TABLE IF NOT EXISTS `invoices` (

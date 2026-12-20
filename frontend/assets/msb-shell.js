@@ -321,6 +321,20 @@
       NO_VAT: 'ไม่มี VAT (No VAT 0%)'
     };
 
+    const isDeliveryWithTracking =
+      bill.docType === 'DELIVERY_NOTE' &&
+      ((Number(bill.totalPendingPacks) || 0) > 0 ||
+        bill.statusCode === 'partial_delivered' ||
+        (Array.isArray(bill.shipments) && bill.shipments.length > 1));
+
+    const totalOrdered = Number(bill.totalOrderedPacks) || bill.items.reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+    const totalDelivered =
+      bill.totalDeliveredPacks !== undefined
+        ? Number(bill.totalDeliveredPacks)
+        : bill.items.reduce((s, it) => s + (it.deliveredPacks !== undefined ? Number(it.deliveredPacks) : Number(it.qtyPacks) || 0), 0);
+    const totalPending =
+      bill.totalPendingPacks !== undefined ? Number(bill.totalPendingPacks) : Math.max(0, totalOrdered - totalDelivered);
+
     const existing = document.getElementById('msb-bill-preview-modal');
     if (existing) existing.remove();
 
@@ -337,7 +351,13 @@
             </div>
             <div class="min-w-0">
               <div class="text-sm font-bold text-slate-800 truncate">${docMeta.thaiName} • ${bill.docNo}</div>
-              <div class="text-xs text-slate-400 truncate">${bill.stockDeducted ? 'ตัดสต็อกเป็นแพ็คเรียบร้อยแล้ว' : 'เอกสารใบเสนอราคา (ยังไม่ตัดสต็อก)'}</div>
+              <div class="text-xs text-slate-400 truncate">${
+                totalPending > 0
+                  ? `ส่งสินค้ายังไม่ครบ (ส่งแล้ว ${totalDelivered}/${totalOrdered} แพ็ค • ค้างส่ง ${totalPending} แพ็ค)`
+                  : bill.stockDeducted
+                  ? 'ตัดสต็อกเป็นแพ็คเรียบร้อยแล้ว'
+                  : 'เอกสารใบเสนอราคา (ยังไม่ตัดสต็อก)'
+              }</div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -369,6 +389,11 @@
                 <div class="inline-block px-3 py-1 rounded-lg bg-steel-50 text-navy-900 border border-steel-200 text-xs font-bold tracking-wide uppercase">${docMeta.enName}</div>
                 <div class="text-lg font-bold text-slate-900 mt-1.5">${docMeta.thaiName}</div>
                 <div class="text-xs text-slate-500 mt-1">เลขที่เอกสาร: <span class="font-bold text-navy-900 tabular-nums">${bill.docNo}</span></div>
+                ${
+                  bill.refDocNo
+                    ? `<div class="text-xs text-slate-500">อ้างอิงเอกสาร: <span class="font-bold text-steel-700 tabular-nums">${bill.refDocNo}</span></div>`
+                    : ''
+                }
                 <div class="text-xs text-slate-500">วันที่ออกเอกสาร: <span class="font-medium tabular-nums">${bill.date}</span></div>
                 <div class="text-xs text-slate-500">ครบกำหนด: <span class="font-medium tabular-nums">${bill.dueDate || bill.date}</span></div>
               </div>
@@ -386,10 +411,31 @@
               <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-100 space-y-1.5">
                 <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">เงื่อนไขเอกสาร</div>
                 <div class="flex justify-between"><span class="text-slate-500">ประเภท VAT:</span><span class="font-semibold text-slate-800">${bill.vatType}</span></div>
-                <div class="flex justify-between"><span class="text-slate-500">สถานะ:</span><span class="font-semibold text-emerald-700">${bill.status}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">สถานะ:</span><span class="font-semibold ${totalPending > 0 ? 'text-amber-700' : 'text-emerald-700'}">${bill.status}</span></div>
                 <div class="flex justify-between"><span class="text-slate-500">ผู้ออกเอกสาร:</span><span class="font-medium text-slate-800">${bill.createdBy}</span></div>
               </div>
             </div>
+
+            ${
+              isDeliveryWithTracking
+                ? `<div class="mt-4 p-3.5 rounded-xl border ${
+                    totalPending > 0 ? 'bg-amber-50/90 border-amber-300 text-amber-900' : 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+                  } text-xs flex flex-wrap items-center justify-between gap-3">
+                    <div class="font-bold">
+                      ${
+                        totalPending > 0
+                          ? `สถานะการจัดส่ง: ทยอยจัดส่ง (ยังไม่ครบ — ค้างส่ง ${MSBStore.formatInt(totalPending)} แพ็ค)`
+                          : `สถานะการจัดส่ง: ทยอยจัดส่งครบถ้วนแล้ว (${(bill.shipments || []).length} รอบจัดส่ง)`
+                      }
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4 tabular-nums">
+                      <span>สั่งซื้อรวม: <strong>${MSBStore.formatInt(totalOrdered)} แพ็ค</strong></span>
+                      <span>ส่งแล้วสะสม: <strong class="text-emerald-700">${MSBStore.formatInt(totalDelivered)} แพ็ค</strong></span>
+                      <span>ค้างส่ง: <strong class="${totalPending > 0 ? 'text-rose-700' : 'text-emerald-700'}">${MSBStore.formatInt(totalPending)} แพ็ค</strong></span>
+                    </div>
+                  </div>`
+                : ''
+            }
 
             <!-- Items Table -->
             <div class="overflow-x-auto my-5">
@@ -399,7 +445,13 @@
                     <th class="py-2.5 px-3 text-center w-10">#</th>
                     <th class="py-2.5 px-3 text-left">รหัส / รายการสินค้า</th>
                     <th class="py-2.5 px-3 text-center">บรรจุภัณฑ์</th>
-                    <th class="py-2.5 px-3 text-right">จำนวน (แพ็ค)</th>
+                    <th class="py-2.5 px-3 text-right">${isDeliveryWithTracking ? 'สั่งซื้อ (แพ็ค)' : 'จำนวน (แพ็ค)'}</th>
+                    ${
+                      isDeliveryWithTracking
+                        ? `<th class="py-2.5 px-3 text-right">ส่งแล้ว</th>
+                           <th class="py-2.5 px-3 text-right">ค้างส่ง</th>`
+                        : ''
+                    }
                     <th class="py-2.5 px-3 text-right">ราคา/แพ็ค</th>
                     <th class="py-2.5 px-3 text-right">ส่วนลด</th>
                     <th class="py-2.5 px-3 text-right">จำนวนเงิน (฿)</th>
@@ -409,6 +461,9 @@
                   ${bill.items
                     .map((it, idx) => {
                       const lineTotal = it.qtyPacks * it.pricePerPack - (it.discount || 0);
+                      const deliv = it.deliveredPacks !== undefined ? Number(it.deliveredPacks) : Number(it.qtyPacks);
+                      const pend = it.pendingPacks !== undefined ? Number(it.pendingPacks) : Math.max(0, Number(it.qtyPacks) - deliv);
+                      const pendUnits = pend * (Number(it.unitsPerPack) || 1);
                       return `
                         <tr>
                           <td class="py-3 px-3 text-center text-slate-400">${idx + 1}</td>
@@ -418,6 +473,19 @@
                           </td>
                           <td class="py-3 px-3 text-center text-slate-500">1 แพ็ค = ${it.unitsPerPack} ${it.unitName}</td>
                           <td class="py-3 px-3 text-right font-semibold tabular-nums text-slate-800">${it.qtyPacks} แพ็ค</td>
+                          ${
+                            isDeliveryWithTracking
+                              ? `<td class="py-3 px-3 text-right font-semibold tabular-nums text-emerald-700">${deliv} แพ็ค</td>
+                                 <td class="py-3 px-3 text-right tabular-nums">
+                                   ${
+                                     pend > 0
+                                       ? `<div class="font-bold text-amber-800">${pend} แพ็ค</div>
+                                          <div class="text-[10px] text-amber-700">(${MSBStore.formatInt(pendUnits)} ${it.unitName})</div>`
+                                       : `<span class="text-emerald-700 font-semibold">ครบแล้ว</span>`
+                                   }
+                                 </td>`
+                              : ''
+                          }
                           <td class="py-3 px-3 text-right tabular-nums">${MSBStore.formatMoney(it.pricePerPack)}</td>
                           <td class="py-3 px-3 text-right tabular-nums text-rose-600">${it.discount > 0 ? '-' + MSBStore.formatMoney(it.discount) : '-'}</td>
                           <td class="py-3 px-3 text-right font-semibold tabular-nums text-slate-900">${MSBStore.formatMoney(lineTotal)}</td>
@@ -428,6 +496,33 @@
                 </tbody>
               </table>
             </div>
+
+            ${
+              isDeliveryWithTracking && Array.isArray(bill.shipments) && bill.shipments.length > 0
+                ? `<div class="msb-print-keep mb-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-2">
+                    <div class="font-bold text-slate-700">ประวัติรอบการจัดส่งสินค้า (Shipment Rounds)</div>
+                    <div class="divide-y divide-slate-200/70">
+                      ${bill.shipments
+                        .map(
+                          (s) => `
+                            <div class="py-1.5 flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <span class="font-bold text-navy-900">รอบที่ ${s.roundNo}</span>
+                                <span class="text-slate-400 mx-1">•</span>
+                                <span class="tabular-nums text-slate-600">${s.shippedDate}</span>
+                                <span class="text-slate-400 mx-1">•</span>
+                                <span class="text-slate-700">${s.itemsSummary}</span>
+                                ${s.note ? `<div class="text-[11px] text-slate-500 mt-0.5">หมายเหตุ: ${s.note}</div>` : ''}
+                              </div>
+                              <div class="font-bold text-emerald-700 tabular-nums shrink-0">+${MSBStore.formatInt(s.totalPacks)} แพ็ค</div>
+                            </div>
+                          `
+                        )
+                        .join('')}
+                    </div>
+                  </div>`
+                : ''
+            }
 
             <!-- Totals & Baht Text -->
             <div class="msb-print-keep grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">

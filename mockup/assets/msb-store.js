@@ -318,6 +318,37 @@
     }
   };
 
+  const DOC_STATUS_OPTIONS = {
+    QUOTATION: [
+      { code: 'draft', label: 'ร่างเอกสาร', group: 'PENDING_REVIEW', badge: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400', desc: 'จัดเตรียมใบเสนอราคายังไม่ส่งลูกค้า' },
+      { code: 'sent', label: 'กำลังรอพิจารณา', group: 'PENDING_REVIEW', badge: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500', desc: 'ส่งใบเสนอราคาแล้ว กำลังรอลูกค้าพิจารณาอนุมัติ' },
+      { code: 'approved', label: 'อนุมัติแล้ว • รอใบแจ้งหนี้', group: 'WAITING_INVOICE', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500', desc: 'ลูกค้าอนุมัติแล้ว รอออกใบส่งของ/ใบแจ้งหนี้' },
+      { code: 'converted', label: 'ออกใบแจ้งหนี้แล้ว', group: 'COMPLETED', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500', desc: 'แปลงเป็นใบแจ้งหนี้/ใบกำกับภาษีเรียบร้อย' },
+      { code: 'rejected', label: 'ไม่อนุมัติ', group: 'CANCELLED', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', desc: 'ลูกค้าไม่ตกลงตามใบเสนอราคา' },
+      { code: 'expired', label: 'หมดอายุ', group: 'CANCELLED', badge: 'bg-slate-100 text-slate-500 border-slate-200', dot: 'bg-slate-400', desc: 'เกินกำหนดวันยืนราคาในใบเสนอราคา' }
+    ],
+    DELIVERY_NOTE: [
+      { code: 'draft', label: 'ร่างเอกสาร', group: 'PENDING_REVIEW', badge: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400', desc: 'ร่างใบส่งสินค้ายังไม่ยืนยันจัดเตรียม' },
+      { code: 'preparing', label: 'กำลังจัดเตรียมสินค้า', group: 'WAITING_INVOICE', badge: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500', desc: 'ฝ่ายคลังกำลังจัดแพ็คสินค้าตามรายการ' },
+      { code: 'shipped', label: 'กำลังจัดส่ง', group: 'WAITING_INVOICE', badge: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500', desc: 'สินค้าอยู่ระหว่างขนส่งไปยังลูกค้า' },
+      { code: 'partial_delivered', label: 'ส่งยังไม่ครบ (ค้างส่ง)', group: 'PARTIAL_DELIVERY', badge: 'bg-amber-50 text-amber-800 border-amber-300', dot: 'bg-amber-500', desc: 'ส่งสินค้าบางส่วนแล้ว ยังมียอดค้างส่งรอจัดส่งเพิ่มเติม' },
+      { code: 'delivered', label: 'จัดส่งแล้ว • รอใบแจ้งหนี้', group: 'WAITING_INVOICE', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500', desc: 'ส่งมอบสินค้าครบแล้ว รอฝ่ายบัญชีออกใบแจ้งหนี้/ใบกำกับภาษี' },
+      { code: 'cancelled', label: 'ยกเลิก', group: 'CANCELLED', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', desc: 'ยกเลิกใบส่งสินค้า' }
+    ],
+    TAX_INVOICE: [
+      { code: 'unpaid', label: 'รอชำระเงิน', group: 'WAITING_PAYMENT', badge: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500', desc: 'ออกเอกสารแล้ว รอลูกค้าโอน/ชำระเงิน' },
+      { code: 'partial', label: 'ชำระบางส่วน', group: 'WAITING_PAYMENT', badge: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500', desc: 'ได้รับชำระเงินบางส่วนแล้ว ยังมียอดค้างชำระ' },
+      { code: 'paid', label: 'ชำระเงินแล้ว', group: 'COMPLETED', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500', desc: 'รับชำระเงินครบถ้วน ปิดรายการเรียบร้อย' },
+      { code: 'void', label: 'ยกเลิกเอกสาร', group: 'CANCELLED', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', desc: 'ยกเลิกใบกำกับภาษี/ใบเสร็จรับเงิน (Void)' }
+    ],
+    INVOICE: [
+      { code: 'unpaid', label: 'รอชำระเงิน', group: 'WAITING_PAYMENT', badge: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500', desc: 'วางบิลแล้ว รอลูกค้าชำระตามเครดิตเทอม' },
+      { code: 'partial', label: 'ชำระบางส่วน', group: 'WAITING_PAYMENT', badge: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500', desc: 'ได้รับชำระบางส่วน ยังมียอดคงค้าง' },
+      { code: 'paid', label: 'ชำระเงินแล้ว', group: 'COMPLETED', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500', desc: 'ลูกค้าชำระเงินครบถ้วนแล้ว' },
+      { code: 'void', label: 'ยกเลิกเอกสาร', group: 'CANCELLED', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', desc: 'ยกเลิกใบแจ้งหนี้ (Void)' }
+    ]
+  };
+
   function getDefaultState() {
     return {
       currentUser: ROLES.admin,
@@ -927,10 +958,12 @@
     };
   }
 
-  function generateNextDocNo(docTypeCode) {
+  function generateNextDocNo(docTypeCode, dateStr) {
     const state = loadState();
     const meta = DOC_TYPES[docTypeCode] || DOC_TYPES.TAX_INVOICE;
-    const prefix = `${meta.prefix}-202611-`;
+    const cleanDate = String(dateStr || '2026-12-06').replace(/[^0-9]/g, '');
+    const ym = cleanDate.length >= 6 ? cleanDate.slice(0, 6) : '202612';
+    const prefix = `${meta.prefix}-${ym}-`;
     let maxSeq = 0;
     state.bills.forEach((b) => {
       if (b.docNo && b.docNo.startsWith(prefix)) {
@@ -945,7 +978,7 @@
   /**
    * Create a new bill and automatically deduct pack stock when applicable
    */
-  function createBill(payload) {
+  function createBill(payload, skipApiPush) {
     const state = loadState();
     const role = state.currentUser || ROLES.admin;
     const docMeta = DOC_TYPES[payload.docType] || DOC_TYPES.TAX_INVOICE;
@@ -957,15 +990,24 @@
     }
 
     const shouldDeduct = payload.deductStock !== undefined ? payload.deductStock : docMeta.deductsStock;
+    const allowPartial = Boolean(payload.allowPartialDelivery && payload.docType === 'DELIVERY_NOTE');
+    const refDocNo = (payload.refDocNo || '').trim() || null;
+    const refBill = refDocNo ? (state.bills || []).find((b) => b.docNo === refDocNo) : null;
+    const effectiveDeduct =
+      payload.deductStock !== undefined
+        ? Boolean(payload.deductStock)
+        : refBill && refBill.stockDeducted
+        ? false
+        : docMeta.deductsStock;
 
-    // Validate stock availability first if deducting
-    if (shouldDeduct) {
+    // Validate stock availability first if deducting (unless DO allows partial delivery)
+    if (effectiveDeduct) {
       for (const item of payload.items) {
         const prod = state.products.find((p) => p.id === item.productId);
         if (!prod) {
           return { ok: false, error: `ไม่พบสินค้า ${item.name} ในระบบคลัง` };
         }
-        if (item.qtyPacks > prod.stockPacks) {
+        if (!allowPartial && item.qtyPacks > prod.stockPacks) {
           return {
             ok: false,
             error: `สต็อกไม่เพียงพอ: ${prod.name} (คงเหลือ ${prod.stockPacks} แพ็ค แต่ต้องการ ${item.qtyPacks} แพ็ค)`
@@ -974,16 +1016,24 @@
       }
     }
 
-    const docNo = payload.docNo || generateNextDocNo(payload.docType);
+    const billDate = payload.date || '2026-12-06';
+    const docNo = payload.docNo || generateNextDocNo(payload.docType, billDate);
     const nowTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-    const billDate = payload.date || '2026-11-29';
+
+    const enrichedItems = [];
+    const round1Parts = [];
+    const pendingParts = [];
 
     // Deduct pack stock and write movement ledger
-    if (shouldDeduct) {
-      payload.items.forEach((item) => {
-        const prod = state.products.find((p) => p.id === item.productId);
-        if (prod) {
-          prod.stockPacks = Math.max(0, prod.stockPacks - item.qtyPacks);
+    payload.items.forEach((item) => {
+      const prod = state.products.find((p) => p.id === item.productId);
+      const qtyPacks = Number(item.qtyPacks) || 1;
+      let deliveredPacks = qtyPacks;
+
+      if (effectiveDeduct && prod) {
+        deliveredPacks = allowPartial ? Math.min(qtyPacks, Math.max(0, prod.stockPacks)) : qtyPacks;
+        if (deliveredPacks > 0) {
+          prod.stockPacks = Math.max(0, prod.stockPacks - deliveredPacks);
           prod.updatedAt = billDate;
           state.stockMovements.unshift({
             id: 'M' + Date.now() + Math.floor(Math.random() * 99),
@@ -992,21 +1042,68 @@
             productName: prod.name,
             lot: prod.lot,
             type: 'OUT',
-            packs: -item.qtyPacks,
+            packs: -deliveredPacks,
             ref: docNo,
             actor: state.currentUser.user,
-            note: `ตัดสต็อกอัตโนมัติ (${docMeta.shortName})`
+            note: allowPartial && deliveredPacks < qtyPacks
+              ? `ตัดสต็อกรอบที่ 1 (สั่ง ${qtyPacks} ส่งรอบนี้ ${deliveredPacks} แพ็ค)`
+              : `ตัดสต็อกอัตโนมัติ (${docMeta.shortName})`
           });
         }
+      }
+
+      const pendingPacks = payload.docType === 'DELIVERY_NOTE' ? Math.max(0, qtyPacks - deliveredPacks) : 0;
+      if (payload.docType === 'DELIVERY_NOTE') {
+        if (deliveredPacks > 0) round1Parts.push(`${item.name} x ${deliveredPacks} แพ็ค`);
+        if (pendingPacks > 0) pendingParts.push(`${item.name} ค้าง ${pendingPacks} แพ็ค`);
+      }
+
+      enrichedItems.push({
+        ...item,
+        qtyPacks,
+        deliveredPacks: payload.docType === 'DELIVERY_NOTE' ? deliveredPacks : undefined,
+        pendingPacks: payload.docType === 'DELIVERY_NOTE' ? pendingPacks : undefined
       });
-    }
+    });
+
+    const totalOrderedPacks = enrichedItems.reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+    const totalDeliveredPacks = payload.docType === 'DELIVERY_NOTE'
+      ? enrichedItems.reduce((s, it) => s + (Number(it.deliveredPacks) || 0), 0)
+      : totalOrderedPacks;
+    const totalPendingPacks = payload.docType === 'DELIVERY_NOTE'
+      ? Math.max(0, totalOrderedPacks - totalDeliveredPacks)
+      : 0;
 
     const statusMap = {
-      TAX_INVOICE: 'ชำระแล้ว',
-      QUOTATION: 'รออนุมัติ',
-      DELIVERY_NOTE: 'จัดส่งแล้ว',
-      INVOICE: 'รอชำระเงิน'
+      TAX_INVOICE: { label: 'ชำระเงินแล้ว', code: 'paid' },
+      QUOTATION: { label: 'กำลังรอพิจารณา', code: 'sent' },
+      DELIVERY_NOTE:
+        totalPendingPacks > 0
+          ? { label: 'ส่งยังไม่ครบ (ค้างส่ง)', code: 'partial_delivered' }
+          : { label: 'จัดส่งแล้ว • รอใบแจ้งหนี้', code: 'delivered' },
+      INVOICE: { label: 'รอชำระเงิน', code: 'unpaid' }
     };
+
+    const stMeta = statusMap[payload.docType] || { label: 'ออกเอกสารแล้ว', code: 'sent' };
+    const shipments =
+      payload.docType === 'DELIVERY_NOTE'
+        ? [
+            {
+              roundNo: 1,
+              shippedDate: billDate,
+              totalPacks: totalDeliveredPacks,
+              itemsSummary:
+                (round1Parts.length ? round1Parts.join(', ') : 'ยังไม่สามารถจัดส่งในรอบที่ 1 (สต็อกคลัง 0 แพ็ค)') +
+                (pendingParts.length ? ` | ค้างส่ง: ${pendingParts.join(', ')}` : ''),
+              note:
+                totalPendingPacks > 0
+                  ? `จัดส่งรอบที่ 1 (ทยอยส่ง ${totalDeliveredPacks}/${totalOrderedPacks} แพ็ค • ค้างส่ง ${totalPendingPacks} แพ็ค)`
+                  : 'จัดส่งครบตามจำนวนสั่งซื้อในรอบที่ 1',
+              actor: state.currentUser.user,
+              createdAt: `${billDate} ${nowTime}`
+            }
+          ]
+        : undefined;
 
     const newBill = {
       id: 'B' + Date.now(),
@@ -1017,43 +1114,274 @@
       customerId: payload.customerId,
       customerName: payload.customerName,
       vatType: payload.vatType,
-      items: payload.items,
+      refDocNo: refDocNo,
+      refDocType: refBill ? refBill.docType : null,
+      linkedDocs: [],
+      items: enrichedItems,
+      totalOrderedPacks: payload.docType === 'DELIVERY_NOTE' ? totalOrderedPacks : undefined,
+      totalDeliveredPacks: payload.docType === 'DELIVERY_NOTE' ? totalDeliveredPacks : undefined,
+      totalPendingPacks: payload.docType === 'DELIVERY_NOTE' ? totalPendingPacks : undefined,
+      shipments,
       subtotal: payload.subtotal,
       discountTotal: payload.discountTotal,
       beforeVat: payload.beforeVat,
       vatAmount: payload.vatAmount,
       grandTotal: payload.grandTotal,
-      status: statusMap[payload.docType] || 'ออกเอกสารแล้ว',
-      stockDeducted: shouldDeduct,
+      status: stMeta.label,
+      statusCode: stMeta.code,
+      stockDeducted: Boolean((effectiveDeduct && totalDeliveredPacks > 0) || (refBill && refBill.stockDeducted)),
       createdBy: state.currentUser.user,
       note: payload.note || ''
     };
+
+    if (refBill) {
+      if (!Array.isArray(refBill.linkedDocs)) refBill.linkedDocs = [];
+      refBill.linkedDocs.push({ docNo, docType: payload.docType });
+      if (refBill.docType === 'QUOTATION') {
+        if (payload.docType === 'TAX_INVOICE' || payload.docType === 'INVOICE') {
+          refBill.statusCode = 'converted';
+          refBill.status = 'ออกใบแจ้งหนี้แล้ว';
+        } else if (payload.docType === 'DELIVERY_NOTE' && (refBill.statusCode === 'sent' || refBill.statusCode === 'draft')) {
+          refBill.statusCode = 'approved';
+          refBill.status = 'อนุมัติแล้ว • รอใบแจ้งหนี้';
+        }
+      }
+    }
 
     state.bills.unshift(newBill);
     appendAudit(
       state,
       'CREATE_' + payload.docType,
       'Billing',
-      `ออกเอกสาร ${docNo} (${docMeta.shortName}) ลูกค้า ${payload.customerName} ยอด ฿${formatMoney(payload.grandTotal)}`,
-      'success'
+      totalPendingPacks > 0
+        ? `ออกใบส่งสินค้า ${docNo}${refDocNo ? ` (อ้างอิง ${refDocNo})` : ''} (ส่งยังไม่ครบ: ส่งรอบแรก ${totalDeliveredPacks}/${totalOrderedPacks} แพ็ค • ค้างส่ง ${totalPendingPacks} แพ็ค)`
+        : `ออกเอกสาร ${docNo}${refDocNo ? ` (อ้างอิง ${refDocNo})` : ''} (${docMeta.shortName}) ลูกค้า ${payload.customerName} ยอด ฿${formatMoney(payload.grandTotal)}`,
+      totalPendingPacks > 0 ? 'warning' : 'success'
     );
     saveState(state);
-    pushToApi('/documents', 'POST', {
-      docType: payload.docType,
-      customerId: payload.customerId,
-      date: billDate,
-      dueDate: payload.dueDate || billDate,
-      vatType: payload.vatType,
-      deductStock: shouldDeduct,
-      note: payload.note || '',
-      items: (payload.items || []).map((it) => ({
-        productId: it.productId,
-        qtyPacks: Number(it.qtyPacks) || 1,
-        pricePerPack: Number(it.pricePerPack) || 0,
-        discount: Number(it.discount) || 0
-      }))
-    });
+    if (!skipApiPush) {
+      pushToApi('/documents', 'POST', {
+        docType: payload.docType,
+        customerId: payload.customerId,
+        date: billDate,
+        dueDate: payload.dueDate || billDate,
+        vatType: payload.vatType,
+        deductStock: payload.deductStock !== undefined ? payload.deductStock : effectiveDeduct,
+        allowPartialDelivery: allowPartial,
+        refDocNo: refDocNo,
+        note: payload.note || '',
+        items: (payload.items || []).map((it) => ({
+          productId: it.productId,
+          qtyPacks: Number(it.qtyPacks) || 1,
+          pricePerPack: Number(it.pricePerPack) || 0,
+          discount: Number(it.discount) || 0
+        }))
+      });
+    }
     return { ok: true, bill: newBill };
+  }
+
+  async function createBillAsync(payload) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    const docMeta = DOC_TYPES[payload.docType] || DOC_TYPES.TAX_INVOICE;
+
+    if (!canUseDocType(payload.docType, role)) {
+      return { ok: false, error: `สิทธิ์ ${role.label} ไม่มีสิทธิ์ออกเอกสารประเภท "${docMeta.shortName}"` };
+    }
+
+    if (API_BASE) {
+      const refDocNo = (payload.refDocNo || '').trim() || null;
+      const allowPartial = Boolean(payload.allowPartialDelivery && payload.docType === 'DELIVERY_NOTE');
+      const billDate = payload.date || '2026-12-06';
+      const bodyPayload = {
+        docType: payload.docType,
+        customerId: payload.customerId,
+        date: billDate,
+        dueDate: payload.dueDate || billDate,
+        vatType: payload.vatType,
+        allowPartialDelivery: allowPartial,
+        refDocNo: refDocNo,
+        note: payload.note || '',
+        items: (payload.items || []).map((it) => ({
+          productId: it.productId,
+          qtyPacks: Number(it.qtyPacks) || 1,
+          pricePerPack: Number(it.pricePerPack) || 0,
+          discount: Number(it.discount) || 0
+        }))
+      };
+      if (payload.deductStock !== undefined) {
+        bodyPayload.deductStock = payload.deductStock;
+      }
+      const apiRes = await apiRequest('/documents', 'POST', bodyPayload);
+      if (apiRes) {
+        if (!apiRes.ok) {
+          return { ok: false, error: apiRes.error || 'ไม่สามารถสร้างเอกสารได้' };
+        }
+        const synced = await syncFromServer();
+        const latest = (synced && synced.state) || loadState();
+        const createdDocNo = apiRes.data && apiRes.data.docNo;
+        const foundBill = (latest.bills || []).find((b) => b.docNo === createdDocNo) || latest.bills[0];
+        return { ok: true, bill: foundBill, api: apiRes.data };
+      }
+    }
+
+    return createBill(payload, true);
+  }
+
+  async function deliverRemaining(billIdOrDocNo, deliverItems, note) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canReceiveStock && !role.canManageSystem) {
+      return { ok: false, error: 'เฉพาะฝ่ายคลังสินค้า (Store) หรือผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถตัดสต็อกจัดส่งยอดค้างส่งได้' };
+    }
+    const bill = (state.bills || []).find((b) => b.id === billIdOrDocNo || b.docNo === billIdOrDocNo);
+    if (!bill) {
+      return { ok: false, error: 'ไม่พบใบส่งสินค้าในระบบ' };
+    }
+    if (!Array.isArray(deliverItems) || deliverItems.length === 0) {
+      return { ok: false, error: 'กรุณาระบุจำนวนสินค้าที่ต้องการจัดส่งเพิ่มอย่างน้อย 1 รายการ' };
+    }
+
+    if (API_BASE) {
+      const targetKey = bill.docNo || bill.id;
+      const apiRes = await apiRequest(`/delivery-orders/${encodeURIComponent(targetKey)}/deliver-remaining`, 'POST', {
+        items: deliverItems.map((it) => ({
+          productId: it.productId,
+          sku: it.sku,
+          deliverPacks: Number(it.deliverPacks) || 0
+        })),
+        note: note || ''
+      });
+      if (apiRes) {
+        if (!apiRes.ok) {
+          return { ok: false, error: apiRes.error || 'ไม่สามารถบันทึกการจัดส่งยอดค้างส่งได้' };
+        }
+        await syncFromServer();
+        return { ok: true, ...(apiRes.data || {}) };
+      }
+    }
+
+    // Offline file:// fallback
+    const today = new Date().toISOString().slice(0, 10);
+    const nowTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    const existingShipments = Array.isArray(bill.shipments) ? bill.shipments : [];
+    const nextRound = existingShipments.reduce((m, s) => Math.max(m, Number(s.roundNo) || 0), 0) + 1;
+
+    let shippedPacks = 0;
+    const parts = [];
+
+    for (const req of deliverItems) {
+      const qty = Number(req.deliverPacks) || 0;
+      if (qty <= 0) continue;
+      const line = (bill.items || []).find((it) => it.productId === req.productId || it.sku === req.sku);
+      if (!line) return { ok: false, error: `ไม่พบรายการสินค้า ${req.sku || req.productId} ในใบส่งสินค้า` };
+      const curDelivered = Number(line.deliveredPacks || 0);
+      const curPending = Math.max(0, Number(line.qtyPacks || 0) - curDelivered);
+      if (qty > curPending) {
+        return { ok: false, error: `จำนวนส่งเพิ่มของ ${line.name} เกินยอดค้างส่ง (${curPending} แพ็ค)` };
+      }
+      const prod = state.products.find((p) => p.id === line.productId || p.sku === line.sku);
+      if (!prod || prod.stockPacks < qty) {
+        return { ok: false, error: `สต็อกคลังของ ${line.name} ไม่เพียงพอ (คงเหลือ ${prod ? prod.stockPacks : 0} แพ็ค)` };
+      }
+      prod.stockPacks -= qty;
+      prod.updatedAt = today;
+      line.deliveredPacks = curDelivered + qty;
+      line.pendingPacks = Math.max(0, Number(line.qtyPacks || 0) - line.deliveredPacks);
+      shippedPacks += qty;
+      parts.push(`${line.name} x ${qty} แพ็ค`);
+      state.stockMovements.unshift({
+        id: 'M' + Date.now() + Math.floor(Math.random() * 99),
+        date: `${today} ${nowTime}`,
+        sku: prod.sku,
+        productName: prod.name,
+        lot: prod.lot,
+        type: 'OUT',
+        packs: -qty,
+        ref: bill.docNo,
+        actor: role.user,
+        note: `จัดส่งยอดค้างส่งรอบที่ ${nextRound} ตาม ${bill.docNo}`
+      });
+    }
+
+    const totalOrdered = (bill.items || []).reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+    const totalDelivered = (bill.items || []).reduce((s, it) => s + (Number(it.deliveredPacks) || 0), 0);
+    const totalPending = Math.max(0, totalOrdered - totalDelivered);
+
+    bill.totalOrderedPacks = totalOrdered;
+    bill.totalDeliveredPacks = totalDelivered;
+    bill.totalPendingPacks = totalPending;
+    bill.stockDeducted = true;
+    bill.statusCode = totalPending === 0 ? 'delivered' : 'partial_delivered';
+    bill.status = totalPending === 0 ? 'จัดส่งแล้ว • รอใบแจ้งหนี้' : 'ส่งยังไม่ครบ (ค้างส่ง)';
+    if (!Array.isArray(bill.shipments)) bill.shipments = [];
+    bill.shipments.push({
+      roundNo: nextRound,
+      shippedDate: today,
+      totalPacks: shippedPacks,
+      itemsSummary: parts.join(', '),
+      note:
+        (note || '').trim() ||
+        (totalPending === 0
+          ? `จัดส่งรอบที่ ${nextRound} ครบตามจำนวนสั่งซื้อเรียบร้อยแล้ว`
+          : `จัดส่งยอดค้างส่งรอบที่ ${nextRound} (ยังค้างส่งอีก ${totalPending} แพ็ค)`),
+      actor: role.user,
+      createdAt: `${today} ${nowTime}`
+    });
+
+    appendAudit(
+      state,
+      'DELIVER_BACKORDER',
+      'Document',
+      `จัดส่งยอดค้างส่งรอบที่ ${nextRound} สำหรับ ${bill.docNo} เพิ่ม ${shippedPacks} แพ็ค (สะสม ${totalDelivered}/${totalOrdered} แพ็ค)`,
+      totalPending === 0 ? 'success' : 'info'
+    );
+    saveState(state);
+    return {
+      ok: true,
+      docNo: bill.docNo,
+      roundNo: nextRound,
+      shippedPacks,
+      statusCode: bill.statusCode,
+      status: bill.status,
+      totalOrderedPacks: totalOrdered,
+      totalDeliveredPacks: totalDelivered,
+      totalPendingPacks: totalPending
+    };
+  }
+
+  async function updateDocumentStatus(billIdOrDocNo, statusCode) {
+    const state = loadState();
+    const bill = (state.bills || []).find((b) => b.id === billIdOrDocNo || b.docNo === billIdOrDocNo);
+    if (!bill) {
+      return { ok: false, error: 'ไม่พบเอกสารในระบบ' };
+    }
+    const opts = DOC_STATUS_OPTIONS[bill.docType] || [];
+    const matched = opts.find((o) => o.code === statusCode);
+    if (!matched) {
+      return { ok: false, error: 'สถานะเอกสารที่เลือกไม่ถูกต้อง' };
+    }
+
+    if (API_BASE) {
+      const targetKey = bill.docNo || bill.id;
+      const apiRes = await apiRequest(`/documents/${encodeURIComponent(targetKey)}/status`, 'PATCH', {
+        status_code: statusCode
+      });
+      if (apiRes) {
+        if (!apiRes.ok) {
+          return { ok: false, error: apiRes.error || 'ไม่สามารถอัปเดตสถานะเอกสารได้' };
+        }
+        await syncFromServer();
+        return { ok: true, status: matched.label, statusCode: matched.code };
+      }
+    }
+
+    bill.status = matched.label;
+    bill.statusCode = matched.code;
+    appendAudit(state, 'UPDATE_DOC_STATUS', 'Document', `อัปเดตสถานะเอกสาร ${bill.docNo} เป็น "${matched.label}"`, 'info');
+    saveState(state);
+    return { ok: true, status: matched.label, statusCode: matched.code };
   }
 
   function adjustStock(productId, deltaPacks, lot, note) {
@@ -1586,6 +1914,7 @@
     COMPANY_INFO,
     ROLES,
     DOC_TYPES,
+    DOC_STATUS_OPTIONS,
     isBackendOnline: () => backendOnline,
     syncFromServer,
     loginWithApi,
@@ -1603,6 +1932,9 @@
     calculateVat,
     generateNextDocNo,
     createBill,
+    createBillAsync,
+    deliverRemaining,
+    updateDocumentStatus,
     adjustStock,
     saveProduct,
     addCategory,

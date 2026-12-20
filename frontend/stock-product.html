@@ -120,8 +120,8 @@
             <select id="stock-status-filter" onchange="renderRoleBanner(); renderInventoryTable();" class="w-full py-2 px-3 rounded-xl border border-[#CEDBE8] bg-white text-sm text-navy-900 focus:outline-none focus:border-steel-600">
               <option value="ALL">ทุกสถานะสต็อก</option>
               <option value="OK">สต็อกปกติ</option>
-              <option value="LOW">ใกล้หมด (ต่ำกว่าเกณฑ์)</option>
-              <option value="OUT">หมดสต็อก (0 แพ็ค)</option>
+              <option value="LOW">ใกล้หมด / หมดสต็อก (ต่ำกว่าเกณฑ์)</option>
+              <option value="OUT">หมดสต็อกเท่านั้น (0 แพ็ค)</option>
             </select>
           </div>
         </div>
@@ -612,8 +612,14 @@
       const filtered = state.products.filter((p) => {
         const matchQ = !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.lot.toLowerCase().includes(q);
         const matchCat = cat === 'ALL' || p.category === cat;
-        const statusCode = p.stockPacks === 0 ? 'OUT' : p.stockPacks <= p.reorderPacks ? 'LOW' : 'OK';
-        const matchSt = st === 'ALL' || statusCode === st;
+        let matchSt = true;
+        if (st === 'OK') {
+          matchSt = p.stockPacks > p.reorderPacks;
+        } else if (st === 'LOW') {
+          matchSt = p.stockPacks <= p.reorderPacks;
+        } else if (st === 'OUT') {
+          matchSt = p.stockPacks <= 0;
+        }
         return matchQ && matchCat && matchSt;
       });
 

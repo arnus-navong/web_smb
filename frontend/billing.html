@@ -10,11 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/tailwind.css?v=20261219" />
+  <link rel="stylesheet" href="assets/tailwind.css?v=20261220e" />
   <link rel="stylesheet" href="assets/msb-theme.css" />
   <script src="assets/lucide.min.js"></script>
-  <script src="assets/msb-store.js?v=20261219"></script>
-  <script src="assets/msb-shell.js?v=20261219"></script>
+  <script src="assets/msb-store.js?v=20261220e"></script>
+  <script src="assets/msb-shell.js?v=20261220e"></script>
 </head>
 <body class="min-h-screen flex bg-[#F8FAFC]">
   <div id="msb-sidebar-slot"></div>
@@ -108,7 +108,7 @@
                 <i data-lucide="truck" class="w-4 h-4 text-slate-400"></i>
               </div>
               <div class="text-sm font-bold mt-1.5">ใบส่งสินค้า</div>
-              <div class="text-xs text-slate-400 mt-1">จัดส่งสินค้าและตัดสต็อกคลังเป็นแพ็คทันที</div>
+              <div class="text-xs text-slate-400 mt-1">จัดส่งสินค้าและตัดสต็อก • รองรับทยอยส่ง/ค้างส่งเมื่อสต็อกไม่พอ</div>
             </button>
 
             <button type="button" data-doctype="INVOICE" onclick="setDocType('INVOICE')"
@@ -121,6 +121,45 @@
               <div class="text-xs text-slate-400 mt-1">วางบิลเครดิตเทอม • ตัดสต็อกเป็นแพ็ค</div>
             </button>
           </div>
+
+          <!-- Reference Document Selector (Links DO -> QT/IV, INV/IV -> DO/QT) -->
+          <div id="ref-doc-section" class="pt-4 border-t border-slate-100 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-steel-50 border border-steel-200 text-steel-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="link-2" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <label for="ref-doc-select" id="ref-doc-title" class="block text-xs font-bold text-slate-800">
+                    อ้างอิงเอกสารต้นทาง (เลือกบิล / ใบเสนอราคาที่เกี่ยวข้อง)
+                  </label>
+                  <p id="ref-doc-subtitle" class="text-[11px] text-slate-500">
+                    ระบบจะดึงลูกค้า รายการสินค้า และประเภท VAT จากเอกสารต้นทางให้อัตโนมัติ พร้อมป้องกันการตัดสต็อกซ้ำ
+                  </p>
+                </div>
+              </div>
+              <button type="button" id="ref-doc-clear-btn" onclick="clearRefDoc()"
+                class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-[11px] font-medium text-slate-500 transition self-start sm:self-auto">
+                ล้างการอ้างอิง
+              </button>
+            </div>
+
+            <select id="ref-doc-select" onchange="onRefDocChange()"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-steel-500/20 focus:border-steel-500 transition">
+            </select>
+
+            <div id="ref-doc-preview" class="hidden rounded-xl p-3.5 bg-steel-50/75 border border-steel-200 text-xs"></div>
+          </div>
+
+          <!-- Info Banner when Quotation is selected -->
+          <div id="ref-doc-qt-hint" class="hidden pt-4 border-t border-slate-100">
+            <div class="rounded-xl p-3.5 bg-sky-50/70 border border-sky-200/80 text-xs text-sky-900 flex items-start gap-2.5">
+              <i data-lucide="info" class="w-4 h-4 text-sky-600 mt-0.5 shrink-0"></i>
+              <div>
+                <strong>ใบเสนอราคา (QT) เป็นเอกสารเริ่มต้น</strong> — หลังจากบันทึกแล้ว สามารถนำไปเลือกอ้างอิงเพื่อออก <strong>ใบส่งสินค้า (DO)</strong> หรือ <strong>ใบแจ้งหนี้ / ใบกำกับภาษี (INV / IV)</strong> ต่อได้ทันที
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- STEP 2 PANEL: CUSTOMER & DOCUMENT METADATA -->
@@ -129,20 +168,32 @@
             <div>
               <div class="text-xs font-semibold text-steel-600">ขั้นตอนที่ 2 จาก 4</div>
               <h2 class="text-lg font-bold text-slate-800 mt-0.5">ข้อมูลลูกค้าและรายละเอียดเอกสาร</h2>
-              <p class="text-xs text-slate-500 mt-0.5">เลือกลูกค้าคู่ค้า ตรวจสอบเลขที่เอกสารอัตโนมัติ และวันที่ครบกำหนด</p>
+              <p id="step2-subtitle" class="text-xs text-slate-500 mt-0.5">เลือกลูกค้าคู่ค้า ตรวจสอบเลขที่เอกสารอัตโนมัติ และวันที่ครบกำหนด</p>
             </div>
-            <a href="customer-contact.html" class="inline-flex items-center gap-1.5 text-xs font-medium text-steel-600 hover:text-navy-900">
+            <a id="step2-manage-cust-link" href="customer-contact.html" class="inline-flex items-center gap-1.5 text-xs font-medium text-steel-600 hover:text-navy-900">
               <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
               <span>จัดการฐานข้อมูลลูกค้า</span>
             </a>
           </div>
 
+          <div id="step2-ref-banner" class="hidden p-3.5 rounded-xl bg-steel-50/80 border border-steel-200 text-xs flex flex-wrap items-center justify-between gap-2"></div>
+
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div class="md:col-span-12">
+            <div id="customer-select-wrap" class="md:col-span-12">
               <label class="block text-xs font-medium text-slate-600 mb-1.5">เลือกลูกค้า / บริษัทคู่ค้า *</label>
               <select id="customer-select" onchange="onCustomerChange()"
                 class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-steel-500/20 focus:border-steel-500 transition">
               </select>
+            </div>
+            <div id="customer-locked-box" class="hidden md:col-span-12 rounded-xl border border-steel-200 bg-slate-50/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[11px] font-medium text-slate-500">ลูกค้า / บริษัทคู่ค้า (อ้างอิงจากเอกสารต้นทาง)</div>
+                <div id="customer-locked-name" class="text-sm font-bold text-slate-900 mt-0.5 truncate">-</div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-steel-100 text-navy-900 border border-steel-200 text-[11px] font-semibold shrink-0">
+                <i data-lucide="lock" class="w-3 h-3"></i>
+                <span id="customer-locked-ref">ล็อกตามเอกสารอ้างอิง</span>
+              </span>
             </div>
             <div class="md:col-span-4">
               <label class="block text-xs font-medium text-slate-600 mb-1.5">เลขที่เอกสาร (รันอัตโนมัติ)</label>
@@ -170,14 +221,43 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div class="text-xs font-semibold text-steel-600">ขั้นตอนที่ 3 จาก 4</div>
-              <h2 class="text-lg font-bold text-slate-800 mt-0.5">เลือกสินค้าเครื่องเขียน (ตัดสต็อกเป็นแพ็ค)</h2>
-              <p class="text-xs text-slate-500 mt-0.5">เลือกสินค้า ระบุจำนวนแพ็คและส่วนลด แล้วกดเพิ่มรายการลงในบิล</p>
+              <h2 id="step3-title" class="text-lg font-bold text-slate-800 mt-0.5">เลือกสินค้าเครื่องเขียน (ตัดสต็อกเป็นแพ็ค)</h2>
+              <p id="step3-subtitle" class="text-xs text-slate-500 mt-0.5">เลือกสินค้า ระบุจำนวนแพ็คและส่วนลด แล้วกดเพิ่มรายการลงในบิล</p>
             </div>
-            <span class="text-xs font-medium text-steel-700 bg-steel-50 border border-steel-200/80 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+            <span id="step3-unit-badge" class="text-xs font-medium text-steel-700 bg-steel-50 border border-steel-200/80 px-3 py-1.5 rounded-xl self-start sm:self-auto">
               หน่วยมาตรฐาน: แพ็ค (Pack)
             </span>
           </div>
 
+          <!-- Locked Referenced Items View (Shown when refDocNo is selected in Step 1) -->
+          <div id="step3-ref-items-box" class="hidden space-y-3">
+            <div class="p-3.5 rounded-xl bg-steel-50/80 border border-steel-200 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-navy-900">
+                <i data-lucide="lock" class="w-4 h-4 text-steel-600 shrink-0"></i>
+                <span id="step3-ref-lock-text">รายการสินค้าถูกดึงและล็อกให้ตรงกับเอกสารอ้างอิง</span>
+              </div>
+              <button type="button" onclick="clearRefDoc()" class="text-[11px] font-semibold text-rose-600 hover:underline">ยกเลิกการอ้างอิงเพื่อเลือกสินค้าเอง</button>
+            </div>
+            <div class="rounded-xl border border-slate-200 overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse min-w-[560px]">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <th class="py-2.5 px-3 text-center w-10">#</th>
+                    <th class="py-2.5 px-3">สินค้า / SKU</th>
+                    <th class="py-2.5 px-3 text-center">บรรจุภัณฑ์</th>
+                    <th class="py-2.5 px-3 text-right">จำนวน (แพ็ค)</th>
+                    <th class="py-2.5 px-3 text-right">ราคา/แพ็ค</th>
+                    <th class="py-2.5 px-3 text-right">ส่วนลด</th>
+                    <th class="py-2.5 px-3 text-right">รวมเป็นเงิน (฿)</th>
+                  </tr>
+                </thead>
+                <tbody id="step3-ref-items-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Manual Product Picker (Hidden when referencing a document from Step 1) -->
+          <div id="step3-manual-picker" class="space-y-5">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
             <div class="md:col-span-12">
               <label class="block text-xs font-medium text-slate-600 mb-1.5">เลือกสินค้าเครื่องเขียน (ระบุรหัส / ชื่อ / ยอดคงเหลือ)</label>
@@ -219,6 +299,7 @@
 
           <!-- Real-time Pack Preview -->
           <div id="pack-preview-bar" class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+          </div>
 
           <!-- Compact Cart Summary Link (Full table is in Topbar Tab 2) -->
           <div class="p-4 rounded-xl bg-steel-50/70 border border-steel-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -258,8 +339,8 @@
               <!-- VAT Selector -->
               <div>
                 <div class="flex items-center justify-between mb-2">
-                  <label class="text-xs font-semibold text-slate-700">เลือกประเภทภาษีมูลค่าเพิ่ม (VAT Options)</label>
-                  <span class="text-[11px] font-medium text-steel-600">อัตรา 7%</span>
+                  <label id="vat-section-label" class="text-xs font-semibold text-slate-700">เลือกประเภทภาษีมูลค่าเพิ่ม (VAT Options)</label>
+                  <span id="vat-rate-badge" class="text-[11px] font-medium text-steel-600">อัตรา 7%</span>
                 </div>
                 <div class="grid grid-cols-3 gap-2.5" id="vat-selector-group">
                   <button type="button" data-vat="EXCLUDE" onclick="setVatType('EXCLUDE')"
@@ -278,6 +359,16 @@
                     <div class="text-[11px] text-slate-500 mt-0.5">ไม่มี VAT 0%</div>
                   </button>
                 </div>
+                <div id="vat-locked-box" class="hidden rounded-xl border border-steel-200 bg-slate-50/90 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[11px] text-slate-500">รูปแบบภาษีมูลค่าเพิ่ม (อ้างอิงจากเอกสารต้นทาง)</div>
+                    <div id="vat-locked-title" class="text-sm font-bold text-slate-900 mt-0.5">Exclude VAT (VAT นอก +7%)</div>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-steel-100 text-navy-900 border border-steel-200 text-[11px] font-semibold shrink-0">
+                    <i data-lucide="lock" class="w-3 h-3"></i>
+                    <span id="vat-locked-ref">ล็อกตามเอกสารอ้างอิง</span>
+                  </span>
+                </div>
                 <div id="vat-explanation" class="mt-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px] text-slate-600">
                   คำนวณแบบ VAT นอก: บวกภาษีมูลค่าเพิ่ม 7% เพิ่มจากยอดสุทธิก่อนภาษี
                 </div>
@@ -286,14 +377,14 @@
               <!-- Extra Discount & Note -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label for="extra-discount-input" class="block text-xs font-medium text-slate-600 mb-1.5">ส่วนลดท้ายบิลเพิ่มเติม (฿)</label>
+                  <label id="extra-discount-label" for="extra-discount-input" class="block text-xs font-medium text-slate-600 mb-1.5">ส่วนลดท้ายบิลเพิ่มเติม (฿)</label>
                   <input id="extra-discount-input" type="number" min="0" value="0" oninput="renderTotals()"
                     class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-right text-slate-800 tabular-nums focus:border-steel-500" />
                 </div>
                 <div class="flex items-end">
                   <button type="button" onclick="switchBillingView('cart')" class="w-full py-2 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition">
                     <i data-lucide="list-checks" class="w-4 h-4 text-steel-600"></i>
-                    <span>ตรวจสอบ/แก้ไขรายการสินค้าในบิล</span>
+                    <span id="step4-view-cart-label">ตรวจสอบ/แก้ไขรายการสินค้าในบิล</span>
                   </button>
                 </div>
               </div>
@@ -383,13 +474,19 @@
               <p class="text-xs text-slate-500 mt-0.5" id="table-item-subtitle">ทั้งหมด 0 รายการ • รวม 0 แพ็ค</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="openWizardAtStep(3)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
-                <i data-lucide="plus" class="w-4 h-4 text-steel-600"></i>
-                <span>เพิ่มสินค้าเพิ่ม (Step 3)</span>
-              </button>
-              <button type="button" onclick="clearCart()" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200/70 transition">
-                ล้างรายการทั้งหมด
-              </button>
+              <span id="cart-locked-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-steel-50 border border-steel-200 text-navy-900 text-xs font-semibold">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-steel-600"></i>
+                <span id="cart-locked-label">ล็อกรายการตามเอกสารอ้างอิง</span>
+              </span>
+              <div id="cart-manual-actions" class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openWizardAtStep(3)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+                  <i data-lucide="plus" class="w-4 h-4 text-steel-600"></i>
+                  <span>เพิ่มสินค้าเพิ่ม (Step 3)</span>
+                </button>
+                <button type="button" onclick="clearCart()" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200/70 transition">
+                  ล้างรายการทั้งหมด
+                </button>
+              </div>
             </div>
           </div>
 
@@ -454,24 +551,36 @@
         <!-- VAT Audit Summary Strip (Accounting & Admin) -->
         <section id="vat-audit-strip" class="hidden msb-card p-5"></section>
 
+        <!-- Document Status Tracker Summary Strip -->
+        <section id="doc-status-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3"></section>
+
         <section class="msb-card overflow-hidden">
           <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h2 class="text-base font-bold text-slate-800">ประวัติเอกสารที่ออกแล้วในระบบ</h2>
-              <p class="text-xs text-slate-400 mt-0.5">ค้นหา กรองตามประเภทเอกสาร และคลิก "พรีวิว / พิมพ์" เพื่อพิมพ์ PDF ได้ทันที</p>
+              <h2 class="text-base font-bold text-slate-800">ประวัติและสถานะเอกสารที่ออกแล้วในระบบ</h2>
+              <p class="text-xs text-slate-400 mt-0.5">ติดตามสถานะเอกสาร (รอพิจารณา, รอใบแจ้งหนี้, รอชำระเงิน, ชำระแล้ว) คลิกที่ป้ายสถานะเพื่ออัปเดตได้ทันที</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <div class="relative">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                 <input id="history-search" type="text" oninput="renderHistoryTable()" placeholder="ค้นหาเลขที่เอกสาร, ลูกค้า..."
-                  class="pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 focus:border-steel-500 w-52" />
+                  class="pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 focus:border-steel-500 w-48" />
               </div>
               <select id="history-filter" onchange="renderHistoryTable()" class="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 font-medium">
-                <option value="ALL">แสดงทุกประเภทเอกสาร</option>
+                <option value="ALL">ทุกประเภทเอกสาร</option>
                 <option value="TAX_INVOICE">ใบกำกับภาษี (IV)</option>
                 <option value="QUOTATION">ใบเสนอราคา (QT)</option>
                 <option value="DELIVERY_NOTE">ใบส่งสินค้า (DO)</option>
                 <option value="INVOICE">ใบแจ้งหนี้ (INV)</option>
+              </select>
+              <select id="history-status-filter" onchange="renderHistoryTable()" class="text-xs border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 font-medium">
+                <option value="ALL">ทุกสถานะเอกสาร</option>
+                <option value="PARTIAL_DELIVERY">ส่งยังไม่ครบ (ค้างส่ง)</option>
+                <option value="PENDING_REVIEW">กำลังรอพิจารณา</option>
+                <option value="WAITING_INVOICE">รอใบแจ้งหนี้ / จัดส่ง</option>
+                <option value="WAITING_PAYMENT">รอชำระเงิน</option>
+                <option value="COMPLETED">ชำระแล้ว / เสร็จสมบูรณ์</option>
+                <option value="CANCELLED">ยกเลิก / ไม่อนุมัติ</option>
               </select>
               <button type="button" onclick="openWizardAtStep(1)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs font-medium transition">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -481,16 +590,17 @@
           </div>
 
           <div class="overflow-x-auto">
-            <table class="msb-table w-full text-left border-collapse min-w-[780px]">
+            <table class="msb-table w-full text-left border-collapse min-w-[920px]">
               <thead>
                 <tr>
                   <th class="py-3.5 px-5">เลขที่เอกสาร / วันที่</th>
                   <th class="py-3.5 px-4">ประเภทเอกสาร</th>
                   <th class="py-3.5 px-4">ลูกค้า</th>
+                  <th class="py-3.5 px-4 text-center">สถานะเอกสาร</th>
                   <th class="py-3.5 px-4 text-center">จำนวนแพ็ค</th>
                   <th class="py-3.5 px-4 text-center">VAT</th>
                   <th class="py-3.5 px-4 text-right">ยอดสุทธิ (฿)</th>
-                  <th class="py-3.5 px-5 text-right">เอกสาร</th>
+                  <th class="py-3.5 px-5 text-right">จัดการ / พิมพ์</th>
                 </tr>
               </thead>
               <tbody id="history-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -502,12 +612,135 @@
     </main>
   </div>
 
+  <!-- Document Status Update Modal -->
+  <div id="doc-status-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-white border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">อัปเดตสถานะเอกสาร</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5" id="dsm-doc-subtitle">-</p>
+        </div>
+        <button type="button" onclick="closeDocStatusModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <input type="hidden" id="dsm-doc-id" />
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-800 truncate" id="dsm-customer">-</div>
+            <div class="text-slate-500 mt-0.5" id="dsm-current-status">สถานะปัจจุบัน: -</div>
+          </div>
+          <div class="text-right font-bold text-navy-900 tabular-nums shrink-0" id="dsm-total">฿0.00</div>
+        </div>
+
+        <div class="space-y-2" id="dsm-options-list"></div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeDocStatusModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+          <button type="button" id="dsm-save-btn" onclick="handleSaveDocStatus()" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-medium transition">บันทึกสถานะ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backorder Tracking & Partial Delivery Fulfillment Modal -->
+  <div id="backorder-modal" class="hidden fixed inset-0 z-[85] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-white border-b border-slate-100 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-base font-bold text-slate-800">ติดตามและจัดส่งยอดค้างส่ง</h3>
+            <span id="bo-doc-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 tabular-nums">DO-...</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5 truncate" id="bo-customer-subtitle">-</p>
+        </div>
+        <button type="button" onclick="closeBackorderModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
+        <input type="hidden" id="bo-bill-id" />
+
+        <!-- Top 3 Summary KPIs -->
+        <div class="grid grid-cols-3 gap-3" id="bo-summary-kpis"></div>
+
+        <!-- Per-item Delivery Table -->
+        <div class="rounded-xl border border-slate-200 overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-slate-700">รายการสินค้าในใบส่งสินค้านี้ (ยอดส่งสะสม &amp; ยอดค้างส่ง)</div>
+            <div class="flex items-center gap-2" id="bo-quick-actions"></div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse min-w-[600px]">
+              <thead>
+                <tr class="bg-white text-slate-500 border-b border-slate-200">
+                  <th class="py-2.5 px-4">สินค้า</th>
+                  <th class="py-2.5 px-3 text-center">สั่งซื้อ</th>
+                  <th class="py-2.5 px-3 text-center">ส่งแล้ว</th>
+                  <th class="py-2.5 px-3 text-center">ค้างส่ง (แพ็ค / ชิ้น)</th>
+                  <th class="py-2.5 px-3 text-center">สต็อกคลังตอนนี้</th>
+                  <th class="py-2.5 px-4 text-center" id="bo-col-action-head">ส่งเพิ่มรอบนี้</th>
+                </tr>
+              </thead>
+              <tbody id="bo-items-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Fulfillment Form Footer (Store / Admin only when pending > 0) -->
+        <div id="bo-fulfill-panel" class="hidden rounded-xl bg-amber-50/70 border border-amber-200 p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-8">
+              <label for="bo-note-input" class="block text-xs font-semibold text-amber-900 mb-1">หมายเหตุรอบการจัดส่งนี้ (บันทึกลงประวัติรอบส่ง)</label>
+              <input id="bo-note-input" type="text" placeholder="เช่น จัดส่งยอดค้างส่งรอบที่ 2 หลังรับของเข้าคลัง"
+                class="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs text-slate-800 focus:border-amber-500" />
+            </div>
+            <div class="sm:col-span-4">
+              <button type="button" id="bo-submit-btn" onclick="submitBackorderDelivery()"
+                class="w-full py-2.5 px-4 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="truck" class="w-4 h-4"></i>
+                <span>ยืนยันจัดส่งรอบนี้</span>
+              </button>
+            </div>
+          </div>
+          <div id="bo-error-box" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+        </div>
+
+        <!-- Shipment Rounds History -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="history" class="w-4 h-4 text-steel-600"></i>
+              <span>ประวัติรอบการจัดส่งของใบส่งสินค้านี้ (Shipment Rounds)</span>
+            </h4>
+            <span id="bo-rounds-count" class="text-[11px] text-slate-400">0 รอบ</span>
+          </div>
+          <div id="bo-shipments-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button type="button" id="bo-print-btn" onclick="printCurrentBackorderDoc()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-steel-50 border border-slate-200 text-slate-700 text-xs font-medium transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5 text-steel-600"></i>
+          <span>พรีวิว / พิมพ์ใบส่งสินค้า</span>
+        </button>
+        <button type="button" onclick="closeBackorderModal()"
+          class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 transition">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let currentDocType = 'TAX_INVOICE';
     let currentVatType = 'EXCLUDE';
     let currentView = 'wizard'; // 'wizard' | 'cart' | 'history'
     let currentStep = 1;        // 1..4
     let cartItems = [];
+    let selectedRefDocNo = '';
+    let skipStockDeductDueToRef = false;
 
     function initBilling() {
       const role = MSBStore.getCurrentRole();
@@ -668,6 +901,13 @@
           <span class="text-slate-500">ประเภทเอกสาร: <strong class="text-slate-800">${meta.thaiName}</strong></span>
           <span class="font-mono text-steel-700 font-semibold">${document.getElementById('doc-no-input').value}</span>
         </div>
+        ${
+          selectedRefDocNo
+            ? `<div class="text-steel-700 font-semibold">อ้างอิงเอกสารต้นทาง: <span class="font-mono bg-steel-50 border border-steel-200 px-1.5 py-0.5 rounded">${selectedRefDocNo}</span>${
+                skipStockDeductDueToRef ? ' <span class="text-sky-700 font-normal">(ตัดสต็อกไปแล้ว — ไม่ตัดซ้ำ)</span>' : ''
+              }</div>`
+            : ''
+        }
         <div class="text-slate-500">ลูกค้า: <strong class="text-slate-800">${c ? c.company : '-'}</strong></div>
         <div class="text-slate-500">จำนวนรายการ: <strong class="text-slate-800">${cartItems.length} รายการ (${MSBStore.formatInt(totalPacks)} แพ็ค)</strong> • วันที่ ${document.getElementById('doc-date-input').value}</div>
       `;
@@ -843,12 +1083,24 @@
       const remainingAfter = p.stockPacks - alreadyQty - qty;
       const totalUnits = qty * p.unitsPerPack;
       const lineEst = Math.max(0, qty * price - disc);
-      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock;
+      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock && !skipStockDeductDueToRef;
+      const isDO = currentDocType === 'DELIVERY_NOTE';
+      const nextTotalWanted = alreadyQty + qty;
+      const shortagePacks = Math.max(0, nextTotalWanted - p.stockPacks);
+      const shipNowPacks = Math.min(nextTotalWanted, Math.max(0, p.stockPacks));
 
-      const stockStatusHtml =
-        deducts && remainingAfter < 0
-          ? `<span class="text-rose-600 font-semibold">สต็อกไม่พอ! คงเหลือจริง ${p.stockPacks - alreadyQty} แพ็ค</span>`
-          : `<span class="text-emerald-700 font-medium">คงเหลือ ${p.stockPacks} แพ็ค ${deducts ? `→ หลังตัดเหลือ ${remainingAfter} แพ็ค` : '(ใบเสนอราคาไม่ตัดสต็อก)'}</span>`;
+      let stockStatusHtml = '';
+      if (skipStockDeductDueToRef) {
+        stockStatusHtml = `<span class="text-sky-700 font-medium">คงเหลือ ${p.stockPacks} แพ็ค (อ้างอิง ${selectedRefDocNo} — ไม่ตัดสต็อกซ้ำ)</span>`;
+      } else if (deducts && remainingAfter < 0) {
+        if (isDO) {
+          stockStatusHtml = `<span class="text-amber-700 font-semibold">สต็อกคลังไม่พอ — ส่งรอบนี้ ${shipNowPacks} แพ็ค • ค้างส่ง ${shortagePacks} แพ็ค (${MSBStore.formatInt(shortagePacks * p.unitsPerPack)} ${p.unitName})</span>`;
+        } else {
+          stockStatusHtml = `<span class="text-rose-600 font-semibold">สต็อกไม่พอ! คงเหลือจริง ${Math.max(0, p.stockPacks - alreadyQty)} แพ็ค</span>`;
+        }
+      } else {
+        stockStatusHtml = `<span class="text-emerald-700 font-medium">คงเหลือ ${p.stockPacks} แพ็ค ${deducts ? `→ หลังตัดเหลือ ${remainingAfter} แพ็ค` : '(ใบเสนอราคาไม่ตัดสต็อก)'}</span>`;
+      }
 
       document.getElementById('pack-preview-bar').innerHTML = `
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600">
@@ -891,12 +1143,13 @@
       const qty = Math.max(1, parseInt(document.getElementById('pack-qty-input').value, 10) || 1);
       const price = Math.max(0, parseFloat(document.getElementById('pack-price-input').value) || 0);
       const discount = Math.max(0, parseFloat(document.getElementById('pack-discount-input').value) || 0);
-      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock;
+      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock && !skipStockDeductDueToRef;
 
       const existing = cartItems.find((i) => i.productId === p.id);
       const nextTotalQty = (existing ? existing.qtyPacks : 0) + qty;
+      const isDO = currentDocType === 'DELIVERY_NOTE';
 
-      if (deducts && nextTotalQty > p.stockPacks) {
+      if (deducts && !isDO && nextTotalQty > p.stockPacks) {
         MSBShell.showToast(`สต็อกไม่เพียงพอ: ${p.name} คงเหลือเพียง ${p.stockPacks} แพ็ค`, 'error');
         return;
       }
@@ -913,7 +1166,15 @@
         });
       }
 
-      MSBShell.showToast(`เพิ่ม ${p.name} จำนวน ${qty} แพ็ค ลงในบิลแล้ว`, 'success');
+      if (isDO && !skipStockDeductDueToRef && nextTotalQty > p.stockPacks) {
+        const pendingNow = nextTotalQty - Math.max(0, p.stockPacks);
+        MSBShell.showToast(
+          `เพิ่ม ${p.name} แล้ว (ส่งรอบนี้ได้ ${Math.max(0, p.stockPacks)} แพ็ค • ค้างส่ง ${pendingNow} แพ็ค)`,
+          'warning'
+        );
+      } else {
+        MSBShell.showToast(`เพิ่ม ${p.name} จำนวน ${qty} แพ็ค ลงในบิลแล้ว`, 'success');
+      }
       renderCart();
       updateSelectedProductMeta();
     }
@@ -928,12 +1189,16 @@
         return;
       }
       const p = state.products.find((pr) => pr.id === item.productId);
-      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock;
-      if (deducts && p && nextQty > p.stockPacks) {
+      const deducts = MSBStore.DOC_TYPES[currentDocType].deductsStock && !skipStockDeductDueToRef;
+      const isDO = currentDocType === 'DELIVERY_NOTE';
+      if (deducts && !isDO && p && nextQty > p.stockPacks) {
         MSBShell.showToast(`ไม่สามารถเพิ่มเกินสต็อกคงเหลือ (${p.stockPacks} แพ็ค)`, 'warning');
         return;
       }
       item.qtyPacks = nextQty;
+      if (isDO && !skipStockDeductDueToRef && p && nextQty > p.stockPacks) {
+        MSBShell.showToast(`เกินสต็อกคลัง ${nextQty - Math.max(0, p.stockPacks)} แพ็ค — ระบบจะบันทึกเป็นยอดค้างส่ง`, 'warning');
+      }
       renderCart();
       updateSelectedProductMeta();
     }
@@ -961,7 +1226,7 @@
       }
       currentDocType = docType;
       const meta = MSBStore.DOC_TYPES[docType];
-      const nextNo = MSBStore.generateNextDocNo(docType);
+      const nextNo = MSBStore.generateNextDocNo(docType, document.getElementById('doc-date-input')?.value);
 
       document.getElementById('doc-no-input').value = nextNo;
       document.getElementById('summary-doc-title').textContent = meta.thaiName;
@@ -986,22 +1251,354 @@
         }
       });
 
-      const pill = document.getElementById('stock-deduct-pill');
-      if (meta.deductsStock) {
-        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-medium self-start sm:self-auto';
-        pill.innerHTML = '<i data-lucide="package-minus" class="w-3.5 h-3.5 text-emerald-600"></i><span>ตัดสต็อกเป็นแพ็คอัตโนมัติเมื่อยืนยัน</span>';
-      } else {
-        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-200/80 text-xs font-medium self-start sm:self-auto';
-        pill.innerHTML = '<i data-lucide="file-clock" class="w-3.5 h-3.5 text-sky-600"></i><span>ใบเสนอราคา (ไม่ตัดสต็อกสินค้า)</span>';
-      }
-
+      selectedRefDocNo = '';
+      skipStockDeductDueToRef = false;
+      populateRefDocOptions();
+      updateStockDeductPill();
       updateDueDate();
       renderTotals();
       updateSelectedProductMeta();
       if (window.lucide) lucide.createIcons();
     }
 
-    function setVatType(vatType) {
+    function updateStockDeductPill() {
+      const meta = MSBStore.DOC_TYPES[currentDocType];
+      const pill = document.getElementById('stock-deduct-pill');
+      if (!pill) return;
+      if (skipStockDeductDueToRef && selectedRefDocNo) {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-medium self-start sm:self-auto';
+        pill.innerHTML = `<i data-lucide="link-2" class="w-3.5 h-3.5 text-sky-600"></i><span>อ้างอิง ${selectedRefDocNo} • ตัดสต็อกไปแล้ว (ไม่ตัดซ้ำ)</span>`;
+      } else if (meta.deductsStock) {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-medium self-start sm:self-auto';
+        pill.innerHTML = '<i data-lucide="package-minus" class="w-3.5 h-3.5 text-emerald-600"></i><span>ตัดสต็อกเป็นแพ็คอัตโนมัติเมื่อยืนยัน</span>';
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-200/80 text-xs font-medium self-start sm:self-auto';
+        pill.innerHTML = '<i data-lucide="file-clock" class="w-3.5 h-3.5 text-sky-600"></i><span>ใบเสนอราคา (ไม่ตัดสต็อกสินค้า)</span>';
+      }
+    }
+
+    function populateRefDocOptions(preselectDocNo) {
+      const section = document.getElementById('ref-doc-section');
+      const qtHint = document.getElementById('ref-doc-qt-hint');
+      const sel = document.getElementById('ref-doc-select');
+      const titleEl = document.getElementById('ref-doc-title');
+      const subEl = document.getElementById('ref-doc-subtitle');
+      if (!section || !sel) return;
+
+      if (currentDocType === 'QUOTATION') {
+        section.classList.add('hidden');
+        if (qtHint) qtHint.classList.remove('hidden');
+        renderRefDocPreview(null);
+        return;
+      }
+
+      section.classList.remove('hidden');
+      if (qtHint) qtHint.classList.add('hidden');
+
+      const state = MSBStore.loadState();
+      const validBills = (state.bills || []).filter((b) => {
+        const st = resolveBillStatusMeta(b);
+        return st.group !== 'CANCELLED';
+      });
+
+      let html = '';
+      if (currentDocType === 'DELIVERY_NOTE') {
+        titleEl.textContent = 'อ้างอิงเอกสารต้นทาง — ส่งสินค้าของบิล หรือ ใบเสนอราคาไหน';
+        subEl.textContent = 'เลือกใบกำกับภาษี/ใบแจ้งหนี้ (ส่งของตามบิล) หรือใบเสนอราคา (QT) ระบบจะดึงลูกค้าและสินค้าให้อัตโนมัติ';
+        const invList = validBills.filter((b) => b.docType === 'TAX_INVOICE' || b.docType === 'INVOICE');
+        const qtList = validBills.filter((b) => b.docType === 'QUOTATION');
+        html += '<option value="">-- สร้างใบส่งสินค้าใหม่ (ไม่อ้างอิงเอกสารเดิม) --</option>';
+        if (invList.length > 0) {
+          html += '<optgroup label="ใบกำกับภาษี / ใบแจ้งหนี้ (ส่งสินค้าตามบิล)">';
+          invList.forEach((b) => {
+            const pks = (b.items || []).reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+            const hasDo = (b.linkedDocs || []).some((l) => l.docType === 'DELIVERY_NOTE');
+            html += `<option value="${b.docNo}">${b.docNo} | ${b.customerName} (${pks} แพ็ค • ฿${MSBStore.formatMoney(b.grandTotal)})${hasDo ? ' [มี DO แล้ว]' : ''}</option>`;
+          });
+          html += '</optgroup>';
+        }
+        if (qtList.length > 0) {
+          html += '<optgroup label="ใบเสนอราคา (QT — จัดส่งตามใบเสนอราคา)">';
+          qtList.forEach((b) => {
+            const pks = (b.items || []).reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+            html += `<option value="${b.docNo}">${b.docNo} | ${b.customerName} (${pks} แพ็ค • ฿${MSBStore.formatMoney(b.grandTotal)})</option>`;
+          });
+          html += '</optgroup>';
+        }
+      } else {
+        const labelShort = currentDocType === 'INVOICE' ? 'ใบแจ้งหนี้ (INV)' : 'ใบกำกับภาษี / ใบเสร็จ (IV)';
+        titleEl.textContent = `อ้างอิงเอกสารต้นทาง — ออก${labelShort}จากใบส่งสินค้า หรือ ใบเสนอราคาไหน`;
+        subEl.textContent = 'เลือกใบส่งสินค้า (DO) หรือใบเสนอราคา (QT) ระบบจะดึงลูกค้า สินค้า และ VAT ให้อัตโนมัติ (หาก DO ตัดสต็อกแล้วจะไม่ตัดซ้ำ)';
+        const doList = validBills.filter((b) => b.docType === 'DELIVERY_NOTE');
+        const qtList = validBills.filter((b) => b.docType === 'QUOTATION');
+        html += `<option value="">-- สร้าง${labelShort}ใหม่ (ไม่อ้างอิงเอกสารเดิม) --</option>`;
+        if (doList.length > 0) {
+          html += '<optgroup label="ใบส่งสินค้า (DO — รอออกใบแจ้งหนี้ / ใบกำกับภาษี)">';
+          doList.forEach((b) => {
+            const pks = (b.items || []).reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+            const hasInv = (b.linkedDocs || []).some((l) => l.docType === 'INVOICE' || l.docType === 'TAX_INVOICE');
+            html += `<option value="${b.docNo}">${b.docNo} | ${b.customerName} (${pks} แพ็ค • ฿${MSBStore.formatMoney(b.grandTotal)})${hasInv ? ' [ออกบิลแล้ว]' : ''}</option>`;
+          });
+          html += '</optgroup>';
+        }
+        if (qtList.length > 0) {
+          html += '<optgroup label="ใบเสนอราคา (QT — ออกบิลจากใบเสนอราคา)">';
+          qtList.forEach((b) => {
+            const pks = (b.items || []).reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+            html += `<option value="${b.docNo}">${b.docNo} | ${b.customerName} (${pks} แพ็ค • ฿${MSBStore.formatMoney(b.grandTotal)})${b.statusCode === 'converted' ? ' [ออกบิลแล้ว]' : ''}</option>`;
+          });
+          html += '</optgroup>';
+        }
+      }
+
+      sel.innerHTML = html;
+      const targetVal = preselectDocNo !== undefined ? preselectDocNo : selectedRefDocNo;
+      if (targetVal) {
+        sel.value = targetVal;
+      }
+      renderRefDocPreview(targetVal ? (state.bills || []).find((b) => b.docNo === targetVal) : null);
+    }
+
+    function onRefDocChange() {
+      const sel = document.getElementById('ref-doc-select');
+      const docNo = (sel && sel.value) || '';
+      if (!docNo) {
+        clearRefDoc();
+        return;
+      }
+      const state = MSBStore.loadState();
+      const refBill = (state.bills || []).find((b) => b.docNo === docNo);
+      if (!refBill) return;
+
+      selectedRefDocNo = refBill.docNo;
+      skipStockDeductDueToRef = Boolean(refBill.stockDeducted);
+
+      // 1. Auto-select matching customer
+      const custSel = document.getElementById('customer-select');
+      if (custSel && refBill.customerId) {
+        custSel.value = refBill.customerId;
+        onCustomerChange();
+      }
+
+      // 2. Auto-fill cart items from referenced document
+      cartItems = (refBill.items || []).map((it) => {
+        const prod = (state.products || []).find((p) => p.id === it.productId || p.sku === it.sku);
+        return {
+          productId: prod ? prod.id : it.productId,
+          sku: it.sku,
+          name: it.name,
+          lot: prod ? prod.lot : '-',
+          unitsPerPack: Number(it.unitsPerPack) || (prod ? prod.unitsPerPack : 1),
+          unitName: it.unitName || (prod ? prod.unitName : 'ชิ้น'),
+          qtyPacks: Number(it.qtyPacks) || 1,
+          pricePerPack: Number(it.pricePerPack) || 0,
+          discount: Number(it.discount) || 0
+        };
+      });
+
+      // 3. Match VAT mode, bill-level discount & note
+      if (refBill.vatType) {
+        setVatType(refBill.vatType, true);
+      }
+      const lineDiscSum = cartItems.reduce((s, it) => s + (Number(it.discount) || 0), 0);
+      const refExtraDisc = Math.max(0, (Number(refBill.discountTotal) || 0) - lineDiscSum);
+      const extraDiscEl = document.getElementById('extra-discount-input');
+      if (extraDiscEl) {
+        extraDiscEl.value = +refExtraDisc.toFixed(2);
+      }
+      const noteEl = document.getElementById('bill-note-input');
+      if (noteEl) {
+        noteEl.value = `อ้างอิงเอกสาร ${refBill.docNo} • กรุณาตรวจสอบจำนวนแพ็คสินค้าก่อนลงนามรับสินค้าทุกครั้ง`;
+      }
+
+      renderRefDocPreview(refBill);
+      updateStockDeductPill();
+      renderCart();
+      updateSelectedProductMeta();
+      MSBShell.showToast(
+        `ดึงข้อมูลจาก ${refBill.docNo} (${refBill.customerName} • ${cartItems.length} รายการ) เรียบร้อยแล้ว`,
+        'success'
+      );
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function clearRefDoc() {
+      selectedRefDocNo = '';
+      skipStockDeductDueToRef = false;
+      const sel = document.getElementById('ref-doc-select');
+      if (sel) sel.value = '';
+      renderRefDocPreview(null);
+      updateStockDeductPill();
+      renderCart();
+      updateSelectedProductMeta();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderRefDocPreview(refBill) {
+      const box = document.getElementById('ref-doc-preview');
+      const clearBtn = document.getElementById('ref-doc-clear-btn');
+      const step2Banner = document.getElementById('step2-ref-banner');
+      const custSelectWrap = document.getElementById('customer-select-wrap');
+      const custLockedBox = document.getElementById('customer-locked-box');
+      const custLockedName = document.getElementById('customer-locked-name');
+      const custLockedRef = document.getElementById('customer-locked-ref');
+      const step2Sub = document.getElementById('step2-subtitle');
+      const step2CustLink = document.getElementById('step2-manage-cust-link');
+      const step3Manual = document.getElementById('step3-manual-picker');
+      const step3RefBox = document.getElementById('step3-ref-items-box');
+      const step3RefText = document.getElementById('step3-ref-lock-text');
+      const step3Title = document.getElementById('step3-title');
+      const step3Sub = document.getElementById('step3-subtitle');
+      const cartManualActions = document.getElementById('cart-manual-actions');
+      const cartLockedBadge = document.getElementById('cart-locked-badge');
+      const cartLockedLabel = document.getElementById('cart-locked-label');
+      const vatGroup = document.getElementById('vat-selector-group');
+      const vatLockedBox = document.getElementById('vat-locked-box');
+      const vatLockedTitle = document.getElementById('vat-locked-title');
+      const vatLockedRef = document.getElementById('vat-locked-ref');
+      const vatSectionLabel = document.getElementById('vat-section-label');
+      const extraDiscEl = document.getElementById('extra-discount-input');
+      const extraDiscLbl = document.getElementById('extra-discount-label');
+      const step4CartLbl = document.getElementById('step4-view-cart-label');
+
+      if (!box) return;
+
+      if (!refBill) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        if (clearBtn) clearBtn.classList.add('hidden');
+        if (step2Banner) {
+          step2Banner.classList.add('hidden');
+          step2Banner.innerHTML = '';
+        }
+        if (custSelectWrap) custSelectWrap.classList.remove('hidden');
+        if (custLockedBox) custLockedBox.classList.add('hidden');
+        if (step2CustLink) step2CustLink.classList.remove('hidden');
+        if (step2Sub) step2Sub.textContent = 'เลือกลูกค้าคู่ค้า ตรวจสอบเลขที่เอกสารอัตโนมัติ และวันที่ครบกำหนด';
+        if (step3Manual) step3Manual.classList.remove('hidden');
+        if (step3RefBox) step3RefBox.classList.add('hidden');
+        if (step3Title) step3Title.textContent = 'เลือกสินค้าเครื่องเขียน (ตัดสต็อกเป็นแพ็ค)';
+        if (step3Sub) step3Sub.textContent = 'เลือกสินค้า ระบุจำนวนแพ็คและส่วนลด แล้วกดเพิ่มรายการลงในบิล';
+        if (cartManualActions) cartManualActions.classList.remove('hidden');
+        if (cartLockedBadge) cartLockedBadge.classList.add('hidden');
+        if (vatGroup) vatGroup.classList.remove('hidden');
+        if (vatLockedBox) vatLockedBox.classList.add('hidden');
+        if (vatSectionLabel) vatSectionLabel.textContent = 'เลือกประเภทภาษีมูลค่าเพิ่ม (VAT Options)';
+        if (extraDiscEl) {
+          extraDiscEl.disabled = false;
+          extraDiscEl.classList.remove('bg-slate-50', 'text-slate-500', 'cursor-not-allowed');
+          extraDiscEl.classList.add('bg-white', 'text-slate-800');
+        }
+        if (extraDiscLbl) extraDiscLbl.textContent = 'ส่วนลดท้ายบิลเพิ่มเติม (฿)';
+        if (step4CartLbl) step4CartLbl.textContent = 'ตรวจสอบ/แก้ไขรายการสินค้าในบิล';
+        return;
+      }
+
+      const state = MSBStore.loadState();
+      const cust = (state.customers || []).find((c) => c.id === refBill.customerId);
+      const meta = MSBStore.DOC_TYPES[refBill.docType] || MSBStore.DOC_TYPES.QUOTATION;
+      const packs = (refBill.items || []).reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+      if (clearBtn) clearBtn.classList.remove('hidden');
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md bg-navy-800 text-white font-mono text-[11px] font-bold">${refBill.docNo}</span>
+              <span class="font-semibold text-slate-800">${meta.thaiName}</span>
+              <span class="text-slate-400">• วันที่ ${refBill.date}</span>
+            </div>
+            <div class="text-slate-600">ลูกค้า: <strong class="text-slate-800">${refBill.customerName}</strong> • ${(refBill.items || []).length} รายการ (${MSBStore.formatInt(packs)} แพ็ค) • ยอดสุทธิ <strong>฿${MSBStore.formatMoney(refBill.grandTotal)}</strong></div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+            refBill.stockDeducted
+              ? 'bg-sky-50 text-sky-800 border-sky-200'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          }">
+            ${refBill.stockDeducted ? 'ตัดสต็อกไปแล้ว • ไม่ตัดซ้ำ' : 'ยังไม่ตัดสต็อก • จะตัดเมื่อยืนยัน'}
+          </span>
+        </div>
+      `;
+
+      // Lock Step 2 Customer to match referenced document
+      if (custSelectWrap) custSelectWrap.classList.add('hidden');
+      if (custLockedBox) custLockedBox.classList.remove('hidden');
+      if (step2CustLink) step2CustLink.classList.add('hidden');
+      if (custLockedName) {
+        custLockedName.textContent = cust
+          ? `${cust.code} — ${cust.company} (${cust.type})`
+          : refBill.customerName;
+      }
+      if (custLockedRef) custLockedRef.textContent = `ล็อกตาม ${refBill.docNo}`;
+      if (step2Sub) step2Sub.textContent = `ดึงข้อมูลบริษัทคู่ค้าจาก ${refBill.docNo} อัตโนมัติ • ตรวจสอบเลขที่เอกสารและวันครบกำหนด`;
+
+      if (step2Banner) {
+        step2Banner.classList.remove('hidden');
+        step2Banner.innerHTML = `
+          <div class="flex items-center gap-2 text-navy-900">
+            <i data-lucide="link-2" class="w-4 h-4 text-steel-600"></i>
+            <span>กำลังสร้างเอกสารอ้างอิงจาก <strong class="font-mono">${refBill.docNo}</strong> (${meta.shortName}) — ล็อกข้อมูลลูกค้าและสินค้า ${MSBStore.formatInt(packs)} แพ็คให้ตรงกับต้นทางแล้ว</span>
+          </div>
+          <button type="button" onclick="clearRefDoc()" class="text-[11px] font-semibold text-rose-600 hover:underline">ยกเลิกการอ้างอิง</button>
+        `;
+      }
+
+      // Lock Step 3 Product Picker & show referenced items list
+      if (step3Manual) step3Manual.classList.add('hidden');
+      if (step3RefBox) step3RefBox.classList.remove('hidden');
+      if (step3Title) step3Title.textContent = `รายการสินค้าอ้างอิงจาก ${refBill.docNo}`;
+      if (step3Sub) step3Sub.textContent = 'รายการและจำนวนสินค้าถูกดึงจากเอกสารต้นทางโดยอัตโนมัติ เพื่อให้ข้อมูลตรงกันทุกใบ';
+      if (step3RefText) {
+        step3RefText.innerHTML = `รายการสินค้า <strong>${(refBill.items || []).length} รายการ (${MSBStore.formatInt(packs)} แพ็ค)</strong> ถูกล็อกให้ตรงกับ <strong class="font-mono">${refBill.docNo}</strong>`;
+      }
+
+      if (cartManualActions) cartManualActions.classList.add('hidden');
+      if (cartLockedBadge) cartLockedBadge.classList.remove('hidden');
+      if (cartLockedLabel) cartLockedLabel.textContent = `ล็อกรายการตาม ${refBill.docNo}`;
+
+      // Lock Step 4 VAT Options & Extra Discount to match referenced document
+      const vatTitleMap = {
+        EXCLUDE: 'Exclude VAT — VAT นอก +7%',
+        INCLUDE: 'Include VAT — VAT ใน (รวม 7%)',
+        NO_VAT: 'No VAT — ไม่มีภาษีมูลค่าเพิ่ม 0%'
+      };
+      if (vatGroup) vatGroup.classList.add('hidden');
+      if (vatLockedBox) vatLockedBox.classList.remove('hidden');
+      if (vatLockedTitle) vatLockedTitle.textContent = vatTitleMap[refBill.vatType] || refBill.vatType || 'Exclude VAT';
+      if (vatLockedRef) vatLockedRef.textContent = `ล็อกตาม ${refBill.docNo}`;
+      if (vatSectionLabel) vatSectionLabel.textContent = 'ประเภทภาษีมูลค่าเพิ่ม (ล็อกตามเอกสารอ้างอิง)';
+      if (extraDiscEl) {
+        extraDiscEl.disabled = true;
+        extraDiscEl.classList.remove('bg-white', 'text-slate-800');
+        extraDiscEl.classList.add('bg-slate-50', 'text-slate-500', 'cursor-not-allowed');
+      }
+      if (extraDiscLbl) extraDiscLbl.textContent = `ส่วนลดท้ายบิล (ล็อกตาม ${refBill.docNo})`;
+      if (step4CartLbl) step4CartLbl.textContent = 'ดูตารางรายการสินค้าในบิล';
+    }
+
+    function startLinkedDoc(targetDocType, refDocNo) {
+      const role = MSBStore.getCurrentRole();
+      if (!MSBStore.canUseDocType(targetDocType, role)) {
+        const meta = MSBStore.DOC_TYPES[targetDocType] || {};
+        MSBShell.showToast(`สิทธิ์ ${role.label} ไม่มีสิทธิ์ออก${meta.shortName || targetDocType}`, 'warning');
+        return;
+      }
+      switchBillingView('wizard');
+      setDocType(targetDocType);
+      const sel = document.getElementById('ref-doc-select');
+      if (sel) {
+        sel.value = refDocNo;
+        onRefDocChange();
+      }
+      goToStep(2);
+    }
+
+    function setVatType(vatType, forceFromRef) {
+      if (selectedRefDocNo && !forceFromRef) {
+        MSBShell.showToast(`รูปแบบ VAT ถูกล็อกให้ตรงกับเอกสารอ้างอิง ${selectedRefDocNo}`, 'info');
+        return;
+      }
       currentVatType = vatType;
       document.querySelectorAll('.vat-btn').forEach((btn) => {
         if (btn.dataset.vat === vatType) {
@@ -1025,13 +1622,40 @@
       const tbody = document.getElementById('cart-tbody-desktop');
       const mobileList = document.getElementById('cart-list-mobile');
       const emptyEl = document.getElementById('cart-empty-state');
+      const step3RefTbody = document.getElementById('step3-ref-items-tbody');
+      const isLockedByRef = Boolean(selectedRefDocNo);
 
       const totalPacks = cartItems.reduce((s, i) => s + i.qtyPacks, 0);
-      document.getElementById('table-item-subtitle').textContent = `ทั้งหมด ${cartItems.length} รายการ • รวมจำนวน ${MSBStore.formatInt(totalPacks)} แพ็ค`;
+      document.getElementById('table-item-subtitle').textContent = `ทั้งหมด ${cartItems.length} รายการ • รวมจำนวน ${MSBStore.formatInt(totalPacks)} แพ็ค${isLockedByRef ? ` (อ้างอิง ${selectedRefDocNo})` : ''}`;
       document.getElementById('stepper-cart-hint').textContent = `${cartItems.length} รายการ (${totalPacks} แพ็ค)`;
       document.getElementById('step3-cart-summary').textContent = `มีสินค้าในบิล ${cartItems.length} รายการ (${MSBStore.formatInt(totalPacks)} แพ็ค)`;
       const topCartBadge = document.getElementById('topbar-cart-badge');
       if (topCartBadge) topCartBadge.textContent = cartItems.length;
+
+      if (step3RefTbody) {
+        step3RefTbody.innerHTML = cartItems
+          .map((it, idx) => {
+            const lineTotal = Math.max(0, it.qtyPacks * it.pricePerPack - (it.discount || 0));
+            return `
+              <tr class="bg-white">
+                <td class="py-3 px-3 text-center text-slate-400 tabular-nums">${idx + 1}</td>
+                <td class="py-3 px-3">
+                  <div class="font-semibold text-slate-800">${it.name}</div>
+                  <div class="text-[11px] text-slate-400 font-mono">${it.sku}</div>
+                </td>
+                <td class="py-3 px-3 text-center text-slate-500">1 แพ็ค = ${it.unitsPerPack} ${it.unitName}</td>
+                <td class="py-3 px-3 text-right font-bold text-slate-800 tabular-nums">
+                  ${it.qtyPacks} แพ็ค
+                  <div class="text-[10px] font-normal text-slate-400">(${MSBStore.formatInt(it.qtyPacks * it.unitsPerPack)} ${it.unitName})</div>
+                </td>
+                <td class="py-3 px-3 text-right text-slate-700 tabular-nums">฿${MSBStore.formatMoney(it.pricePerPack)}</td>
+                <td class="py-3 px-3 text-right text-rose-600 tabular-nums">${it.discount > 0 ? '-฿' + MSBStore.formatMoney(it.discount) : '-'}</td>
+                <td class="py-3 px-3 text-right font-bold text-navy-900 tabular-nums">฿${MSBStore.formatMoney(lineTotal)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
 
       if (cartItems.length === 0) {
         tbody.innerHTML = '';
@@ -1043,10 +1667,13 @@
         tbody.innerHTML = cartItems
           .map((it, idx) => {
             const prod = state.products.find((p) => p.id === it.productId);
-            const avail = prod ? prod.stockPacks : 0;
+            const avail = prod ? Math.max(0, prod.stockPacks) : 0;
             const lineTotal = Math.max(0, it.qtyPacks * it.pricePerPack - (it.discount || 0));
+            const isOver = currentDocType === 'DELIVERY_NOTE' && !skipStockDeductDueToRef && it.qtyPacks > avail;
+            const shipNow = Math.min(it.qtyPacks, avail);
+            const pendNow = Math.max(0, it.qtyPacks - shipNow);
             return `
-              <tr>
+              <tr class="${isOver ? 'bg-amber-50/40' : ''}">
                 <td class="py-4 px-5 text-center font-medium text-slate-400 tabular-nums">${idx + 1}</td>
                 <td class="py-4 px-4">
                   <div class="font-semibold text-slate-800 leading-snug">${it.name}</div>
@@ -1055,14 +1682,25 @@
                     <span>1 แพ็ค = ${it.unitsPerPack} ${it.unitName}</span>
                     <span class="text-steel-600 font-medium">สต็อกคลัง: ${avail} แพ็ค</span>
                   </div>
+                  ${
+                    isOver
+                      ? `<div class="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-[11px] font-semibold text-amber-800">
+                          <span>ทยอยส่ง: ส่งรอบนี้ ${shipNow} แพ็ค • ค้างส่ง ${pendNow} แพ็ค (${MSBStore.formatInt(pendNow * it.unitsPerPack)} ${it.unitName})</span>
+                        </div>`
+                      : ''
+                  }
                 </td>
                 <td class="py-4 px-4">
                   <div class="flex flex-col items-center">
-                    <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden">
-                      <button type="button" onclick="updateRowQty(${idx}, -1)" class="px-2.5 py-1 hover:bg-slate-50 text-slate-700 font-bold">−</button>
-                      <span class="px-3 py-1 text-xs font-bold text-slate-800 tabular-nums">${it.qtyPacks} แพ็ค</span>
-                      <button type="button" onclick="updateRowQty(${idx}, 1)" class="px-2.5 py-1 hover:bg-slate-50 text-slate-700 font-bold">+</button>
-                    </div>
+                    ${
+                      isLockedByRef
+                        ? `<span class="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800 tabular-nums">${it.qtyPacks} แพ็ค</span>`
+                        : `<div class="inline-flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden">
+                            <button type="button" onclick="updateRowQty(${idx}, -1)" class="px-2.5 py-1 hover:bg-slate-50 text-slate-700 font-bold">−</button>
+                            <span class="px-3 py-1 text-xs font-bold text-slate-800 tabular-nums">${it.qtyPacks} แพ็ค</span>
+                            <button type="button" onclick="updateRowQty(${idx}, 1)" class="px-2.5 py-1 hover:bg-slate-50 text-slate-700 font-bold">+</button>
+                          </div>`
+                    }
                     <span class="text-[10px] text-slate-400 mt-1">(${MSBStore.formatInt(it.qtyPacks * it.unitsPerPack)} ${it.unitName})</span>
                   </div>
                 </td>
@@ -1070,9 +1708,13 @@
                 <td class="py-4 px-4 text-right text-rose-600 font-medium tabular-nums">${it.discount > 0 ? '-฿' + MSBStore.formatMoney(it.discount) : '-'}</td>
                 <td class="py-4 px-5 text-right font-bold text-slate-800 tabular-nums">฿${MSBStore.formatMoney(lineTotal)}</td>
                 <td class="py-4 px-4 text-center">
-                  <button type="button" onclick="removeCartItem(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบรายการ">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
+                  ${
+                    isLockedByRef
+                      ? '<span class="inline-flex p-1.5 text-slate-300" title="ล็อกตามเอกสารอ้างอิง"><i data-lucide="lock" class="w-4 h-4"></i></span>'
+                      : `<button type="button" onclick="removeCartItem(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบรายการ">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>`
+                  }
                 </td>
               </tr>
             `;
@@ -1089,16 +1731,24 @@
                     <div class="text-xs font-mono text-steel-600">${it.sku} • 1 แพ็ค = ${it.unitsPerPack} ${it.unitName}</div>
                     <div class="text-sm font-semibold text-slate-800 mt-0.5">${it.name}</div>
                   </div>
-                  <button type="button" onclick="removeCartItem(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
+                  ${
+                    isLockedByRef
+                      ? '<span class="p-1.5 text-slate-300"><i data-lucide="lock" class="w-4 h-4"></i></span>'
+                      : `<button type="button" onclick="removeCartItem(${idx})" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>`
+                  }
                 </div>
                 <div class="flex items-center justify-between pt-1">
-                  <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden">
-                    <button type="button" onclick="updateRowQty(${idx}, -1)" class="px-3 py-1 font-bold text-slate-700">−</button>
-                    <span class="px-3 py-1 text-xs font-bold text-slate-800 tabular-nums">${it.qtyPacks} แพ็ค</span>
-                    <button type="button" onclick="updateRowQty(${idx}, 1)" class="px-3 py-1 font-bold text-slate-700">+</button>
-                  </div>
+                  ${
+                    isLockedByRef
+                      ? `<span class="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800 tabular-nums">${it.qtyPacks} แพ็ค</span>`
+                      : `<div class="inline-flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden">
+                          <button type="button" onclick="updateRowQty(${idx}, -1)" class="px-3 py-1 font-bold text-slate-700">−</button>
+                          <span class="px-3 py-1 text-xs font-bold text-slate-800 tabular-nums">${it.qtyPacks} แพ็ค</span>
+                          <button type="button" onclick="updateRowQty(${idx}, 1)" class="px-3 py-1 font-bold text-slate-700">+</button>
+                        </div>`
+                  }
                   <div class="text-right">
                     <div class="text-[11px] text-slate-400">฿${MSBStore.formatMoney(it.pricePerPack)} / แพ็ค</div>
                     <div class="text-sm font-bold text-slate-800 tabular-nums">฿${MSBStore.formatMoney(lineTotal)}</div>
@@ -1158,7 +1808,42 @@
       const impactText = document.getElementById('stock-impact-text');
       const confirmLabel = document.getElementById('confirm-bill-label');
 
-      if (meta.deductsStock) {
+      const state = MSBStore.loadState();
+      const isDO = currentDocType === 'DELIVERY_NOTE';
+      let totalShipNow = 0;
+      let totalPendingNow = 0;
+      let shortageItems = 0;
+      cartItems.forEach((it) => {
+        const prod = state.products.find((p) => p.id === it.productId);
+        const avail = prod ? Math.max(0, prod.stockPacks) : 0;
+        const ship = Math.min(it.qtyPacks, avail);
+        const pend = Math.max(0, it.qtyPacks - ship);
+        totalShipNow += ship;
+        totalPendingNow += pend;
+        if (pend > 0) shortageItems++;
+      });
+
+      if (skipStockDeductDueToRef && selectedRefDocNo) {
+        impactBox.className = 'rounded-xl p-3.5 bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-start gap-2';
+        impactText.innerHTML = `อ้างอิงเอกสาร <strong class="font-mono">${selectedRefDocNo}</strong> ซึ่งตัดสต็อกไปแล้ว — ระบบจะบันทึกเอกสารและผูกความเชื่อมโยงโดย <strong>ไม่ตัดสต็อกซ้ำ</strong>`;
+        confirmLabel.textContent = `ยืนยันสร้าง${meta.shortName} (อ้างอิง ${selectedRefDocNo})`;
+      } else if (meta.deductsStock && isDO && shortageItems > 0) {
+        const prevChecked = document.getElementById('allow-partial-do')
+          ? document.getElementById('allow-partial-do').checked
+          : true;
+        impactBox.className = 'rounded-xl p-3.5 bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-start gap-2.5';
+        impactText.innerHTML = `
+          <div class="space-y-2">
+            <div class="font-bold">พบสินค้า ${shortageItems} รายการที่มีจำนวนสั่งซื้อมากกว่าสต็อกคลังปัจจุบัน</div>
+            <div>ระบบจะตัดสต็อกและส่งรอบแรก <strong>${MSBStore.formatInt(totalShipNow)} แพ็ค</strong> และบันทึกยอดค้างส่ง <strong>${MSBStore.formatInt(totalPendingNow)} แพ็ค</strong> (สถานะ: <em>ส่งยังไม่ครบ (ค้างส่ง)</em>)</div>
+            <label class="inline-flex items-center gap-2 pt-1 cursor-pointer select-none font-semibold text-amber-950">
+              <input id="allow-partial-do" type="checkbox" ${prevChecked ? 'checked' : ''} class="rounded border-amber-400 text-amber-600 focus:ring-amber-500" />
+              <span>อนุญาตออกใบส่งสินค้าแบบทยอยส่ง และบันทึกยอดค้างส่ง</span>
+            </label>
+          </div>
+        `;
+        confirmLabel.textContent = `ยืนยันออกใบส่งสินค้า (ส่ง ${totalShipNow} • ค้าง ${totalPendingNow} แพ็ค)`;
+      } else if (meta.deductsStock) {
         impactBox.className = 'rounded-xl p-3.5 bg-emerald-50 border border-emerald-200/80 text-xs text-emerald-900 flex items-start gap-2';
         impactText.textContent = `ระบบจะตัดสต็อกจำนวน ${MSBStore.formatInt(totalPacks)} แพ็ค ออกจากคลังสินค้าอัตโนมัติเมื่อกดยืนยัน`;
         confirmLabel.textContent = `ยืนยันสร้าง${meta.shortName} (${totalPacks} แพ็ค)`;
@@ -1169,7 +1854,7 @@
       }
     }
 
-    function confirmCreateBill() {
+    async function confirmCreateBill() {
       if (cartItems.length === 0) {
         MSBShell.showToast('กรุณาเพิ่มรายการสินค้าอย่างน้อย 1 รายการก่อนยืนยันสร้างบิล', 'error');
         return;
@@ -1183,8 +1868,19 @@
         return;
       }
 
+      const partialChk = document.getElementById('allow-partial-do');
+      const allowPartialDelivery =
+        currentDocType === 'DELIVERY_NOTE' && !skipStockDeductDueToRef && partialChk ? Boolean(partialChk.checked) : false;
+
+      const btn = document.getElementById('confirm-bill-btn');
+      const lbl = document.getElementById('confirm-bill-label');
+      const origText = lbl ? lbl.textContent : '';
+      if (btn) btn.disabled = true;
+      if (lbl) lbl.textContent = 'กำลังบันทึกเอกสาร...';
+
       const sum = computeBillSummary();
-      const result = MSBStore.createBill({
+      const docMeta = MSBStore.DOC_TYPES[currentDocType];
+      const result = await MSBStore.createBillAsync({
         docType: currentDocType,
         docNo: document.getElementById('doc-no-input').value,
         date: document.getElementById('doc-date-input').value,
@@ -1192,6 +1888,9 @@
         customerId: customer.id,
         customerName: customer.company,
         vatType: currentVatType,
+        deductStock: skipStockDeductDueToRef ? false : docMeta.deductsStock,
+        allowPartialDelivery,
+        refDocNo: selectedRefDocNo || null,
         items: JSON.parse(JSON.stringify(cartItems)),
         subtotal: sum.subtotal,
         discountTotal: sum.discountTotal,
@@ -1201,15 +1900,21 @@
         note: document.getElementById('bill-note-input').value.trim()
       });
 
+      if (btn) btn.disabled = false;
+      if (lbl) lbl.textContent = origText;
+
       if (!result.ok) {
         MSBShell.showToast(result.error, 'error');
         return;
       }
 
       const meta = MSBStore.DOC_TYPES[currentDocType];
+      const pending = Number(result.bill?.totalPendingPacks) || 0;
       MSBShell.showToast(
-        `ออกเอกสาร ${result.bill.docNo} (${meta.shortName}) เรียบร้อย! ${result.bill.stockDeducted ? 'ตัดสต็อกเป็นแพ็คแล้ว' : ''}`,
-        'success'
+        pending > 0
+          ? `ออกใบส่งสินค้า ${result.bill.docNo} แล้ว (ส่งรอบแรก ${result.bill.totalDeliveredPacks} แพ็ค • ค้างส่ง ${pending} แพ็ค)`
+          : `ออกเอกสาร ${result.bill.docNo} (${meta.shortName}) เรียบร้อย! ${result.bill.stockDeducted ? 'ตัดสต็อกเป็นแพ็คแล้ว' : ''}`,
+        pending > 0 ? 'warning' : 'success'
       );
 
       cartItems = [];
@@ -1224,22 +1929,107 @@
       MSBShell.openBillPreviewModal(result.bill);
     }
 
+    let selectedModalStatusCode = '';
+
+    function resolveBillStatusMeta(bill) {
+      const opts = (MSBStore.DOC_STATUS_OPTIONS && MSBStore.DOC_STATUS_OPTIONS[bill.docType]) || [];
+      if (bill.docType === 'DELIVERY_NOTE' && (bill.statusCode === 'partial_delivered' || (Number(bill.totalPendingPacks) || 0) > 0)) {
+        const partialOpt = opts.find((o) => o.code === 'partial_delivered');
+        if (partialOpt) return partialOpt;
+      }
+      if (bill.statusCode) {
+        const byCode = opts.find((o) => o.code === bill.statusCode);
+        if (byCode) return byCode;
+      }
+      const txt = String(bill.status || '');
+      const byLabel = opts.find((o) => o.label === txt);
+      if (byLabel) return byLabel;
+      if (txt.includes('ไม่ครบ') || txt.includes('ค้างส่ง')) return opts.find((o) => o.code === 'partial_delivered') || opts[0];
+      if (txt.includes('อนุมัติ') && !txt.includes('ไม่อนุมัติ') && !txt.includes('รอ')) return opts.find((o) => o.code === 'approved') || opts[0];
+      if (txt.includes('รอพิจารณา') || txt.includes('รออนุมัติ')) return opts.find((o) => o.code === 'sent') || opts[0];
+      if (txt.includes('จัดส่งแล้ว')) return opts.find((o) => o.code === 'delivered') || opts[0];
+      if (txt.includes('รอชำระ')) return opts.find((o) => o.code === 'unpaid') || opts[0];
+      if (txt.includes('ชำระแล้ว') || txt.includes('ชำระเงินแล้ว')) return opts.find((o) => o.code === 'paid') || opts[0];
+      if (txt.includes('ยกเลิก')) return opts.find((o) => o.group === 'CANCELLED') || opts[0];
+      return opts[0] || { code: 'unknown', label: txt || 'ออกเอกสารแล้ว', group: 'PENDING_REVIEW', badge: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
+    }
+
+    function renderDocStatusStrip(allBills, activeStatusFilter) {
+      const strip = document.getElementById('doc-status-strip');
+      if (!strip) return;
+      const counts = {
+        ALL: allBills.length,
+        PARTIAL_DELIVERY: 0,
+        PENDING_REVIEW: 0,
+        WAITING_INVOICE: 0,
+        WAITING_PAYMENT: 0,
+        COMPLETED: 0,
+        CANCELLED: 0
+      };
+      allBills.forEach((b) => {
+        const st = resolveBillStatusMeta(b);
+        if (counts[st.group] !== undefined) counts[st.group]++;
+      });
+
+      const cards = [
+        { key: 'ALL', label: 'ทั้งหมด', dot: 'bg-slate-500', activeCls: 'border-navy-800 bg-steel-50/80' },
+        { key: 'PARTIAL_DELIVERY', label: 'ส่งไม่ครบ / ค้างส่ง', dot: 'bg-amber-500', activeCls: 'border-amber-500 bg-amber-50/80' },
+        { key: 'PENDING_REVIEW', label: 'กำลังรอพิจารณา', dot: 'bg-sky-500', activeCls: 'border-sky-500 bg-sky-50/70' },
+        { key: 'WAITING_INVOICE', label: 'รอใบแจ้งหนี้ / จัดส่ง', dot: 'bg-indigo-500', activeCls: 'border-indigo-500 bg-indigo-50/70' },
+        { key: 'WAITING_PAYMENT', label: 'รอชำระเงิน', dot: 'bg-amber-400', activeCls: 'border-amber-500 bg-amber-50/70' },
+        { key: 'COMPLETED', label: 'ชำระแล้ว / เสร็จสิ้น', dot: 'bg-emerald-500', activeCls: 'border-emerald-500 bg-emerald-50/70' },
+        { key: 'CANCELLED', label: 'ยกเลิก / ไม่อนุมัติ', dot: 'bg-rose-500', activeCls: 'border-rose-500 bg-rose-50/70' }
+      ];
+
+      strip.innerHTML = cards
+        .map((c) => {
+          const isActive = activeStatusFilter === c.key;
+          return `
+            <button type="button" onclick="selectStatusQuickFilter('${c.key}')"
+              class="p-3.5 rounded-2xl border text-left transition ${isActive ? c.activeCls + ' shadow-sm' : 'bg-white border-slate-200/80 hover:border-steel-300'}">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 truncate">
+                <span class="w-2 h-2 rounded-full ${c.dot} shrink-0"></span>
+                <span class="truncate">${c.label}</span>
+              </div>
+              <div class="mt-1.5 text-xl font-bold text-slate-800 tabular-nums">${counts[c.key]} <span class="text-xs font-normal text-slate-400">ฉบับ</span></div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function selectStatusQuickFilter(statusGroup) {
+      const sel = document.getElementById('history-status-filter');
+      if (sel) sel.value = statusGroup;
+      renderHistoryTable();
+    }
+
     function renderHistoryTable() {
       const state = MSBStore.loadState();
       const topHistBadge = document.getElementById('topbar-history-badge');
       if (topHistBadge) topHistBadge.textContent = state.bills.length;
 
       const filter = document.getElementById('history-filter').value;
+      const statusFilter = document.getElementById('history-status-filter')?.value || 'ALL';
       const q = (document.getElementById('history-search').value || '').trim().toLowerCase();
+
+      renderDocStatusStrip(state.bills, statusFilter);
+
       const list = state.bills.filter((b) => {
         const matchType = filter === 'ALL' || b.docType === filter;
-        const matchQ = !q || b.docNo.toLowerCase().includes(q) || b.customerName.toLowerCase().includes(q);
-        return matchType && matchQ;
+        const stMeta = resolveBillStatusMeta(b);
+        const matchStatus = statusFilter === 'ALL' || stMeta.group === statusFilter;
+        const matchQ =
+          !q ||
+          b.docNo.toLowerCase().includes(q) ||
+          b.customerName.toLowerCase().includes(q) ||
+          stMeta.label.toLowerCase().includes(q);
+        return matchType && matchStatus && matchQ;
       });
 
       const tbody = document.getElementById('history-tbody');
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-10 text-center text-slate-400">ไม่พบเอกสารที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="py-10 text-center text-slate-400">ไม่พบเอกสารที่ตรงกับเงื่อนไขการค้นหาหรือสถานะที่เลือก</td></tr>';
         return;
       }
 
@@ -1249,36 +2039,155 @@
         NO_VAT: '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">No VAT</span>'
       };
 
+      const role = MSBStore.getCurrentRole();
+
       tbody.innerHTML = list
         .map((b) => {
           const meta = MSBStore.DOC_TYPES[b.docType] || MSBStore.DOC_TYPES.TAX_INVOICE;
+          const stMeta = resolveBillStatusMeta(b);
           const packs = b.items.reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+          const isDO = b.docType === 'DELIVERY_NOTE';
+          const deliveredPacks = isDO
+            ? b.totalDeliveredPacks !== undefined
+              ? Number(b.totalDeliveredPacks)
+              : b.items.reduce((s, it) => s + (it.deliveredPacks !== undefined ? Number(it.deliveredPacks) : Number(it.qtyPacks) || 0), 0)
+            : packs;
+          const pendingPacks = isDO
+            ? b.totalPendingPacks !== undefined
+              ? Number(b.totalPendingPacks)
+              : Math.max(0, packs - deliveredPacks)
+            : 0;
+          const roundsCount = Array.isArray(b.shipments) ? b.shipments.length : 0;
+          const canUpdate = role.canManageSystem || MSBStore.canUseDocType(b.docType, role);
+          const canFulfillBackorder = role.canManageSystem || role.canReceiveStock;
+          const canIssueDO = MSBStore.canUseDocType('DELIVERY_NOTE', role);
+          const canIssueInv = MSBStore.canUseDocType('INVOICE', role) || MSBStore.canUseDocType('TAX_INVOICE', role);
+          const preferredInvType = MSBStore.canUseDocType('INVOICE', role) ? 'INVOICE' : 'TAX_INVOICE';
+          const linkedList = Array.isArray(b.linkedDocs) ? b.linkedDocs : [];
+          const hasLinkedDO = linkedList.some((l) => l.docType === 'DELIVERY_NOTE');
+          const hasLinkedInv = linkedList.some((l) => l.docType === 'INVOICE' || l.docType === 'TAX_INVOICE');
+
+          let followUpBtnHtml = '';
+          if (stMeta.group !== 'CANCELLED') {
+            if (b.docType === 'QUOTATION') {
+              if (canIssueDO && !hasLinkedDO) {
+                followUpBtnHtml += `<button type="button" onclick="startLinkedDoc('DELIVERY_NOTE', '${b.docNo}')" title="สร้างใบส่งสินค้าจากใบเสนอราคานี้"
+                  class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold transition">+ ออก DO</button>`;
+              }
+              if (canIssueInv && !hasLinkedInv) {
+                followUpBtnHtml += `<button type="button" onclick="startLinkedDoc('${preferredInvType}', '${b.docNo}')" title="สร้างใบแจ้งหนี้/ใบกำกับภาษีจากใบเสนอราคานี้"
+                  class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold transition">+ ออกบิล</button>`;
+              }
+            } else if (b.docType === 'DELIVERY_NOTE' && canIssueInv && !hasLinkedInv) {
+              followUpBtnHtml += `<button type="button" onclick="startLinkedDoc('${preferredInvType}', '${b.docNo}')" title="ออกใบแจ้งหนี้/ใบกำกับภาษีจากใบส่งสินค้านี้"
+                class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-semibold transition">+ ออกบิล</button>`;
+            } else if ((b.docType === 'INVOICE' || b.docType === 'TAX_INVOICE') && canIssueDO && !hasLinkedDO && !b.refDeliveryOrderDocNo) {
+              followUpBtnHtml += `<button type="button" onclick="startLinkedDoc('DELIVERY_NOTE', '${b.docNo}')" title="ออกใบส่งสินค้าสำหรับบิลนี้"
+                class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-semibold transition">+ ออก DO</button>`;
+            }
+          }
+
           return `
-            <tr>
+            <tr class="${pendingPacks > 0 ? 'bg-amber-50/35' : ''}">
               <td class="py-4 px-5">
                 <div class="font-semibold text-slate-800 tabular-nums">${b.docNo}</div>
                 <div class="text-[11px] text-slate-400 tabular-nums">${b.date}</div>
+                ${
+                  b.refDocNo
+                    ? `<button type="button" onclick="openPreviewByDocNo('${b.refDocNo}')" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-steel-50 hover:bg-steel-100 border border-steel-200 text-[10px] font-semibold text-steel-700 font-mono transition" title="เปิดดูเอกสารต้นทาง">
+                        <span>อ้างอิง: ${b.refDocNo}</span>
+                      </button>`
+                    : ''
+                }
+                ${
+                  linkedList.length > 0
+                    ? `<div class="mt-1 flex flex-wrap gap-1">${linkedList
+                        .map(
+                          (l) =>
+                            `<button type="button" onclick="openPreviewByDocNo('${l.docNo}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-semibold text-emerald-700 font-mono transition" title="เปิดดูเอกสารที่เชื่อมโยง">→ ${l.docNo}</button>`
+                        )
+                        .join('')}</div>`
+                    : ''
+                }
               </td>
               <td class="py-4 px-4">
                 <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium ${meta.badgeBg}">${meta.shortName}</span>
                 ${
-                  b.stockDeducted
+                  pendingPacks > 0
+                    ? `<div class="text-[10px] text-amber-700 font-semibold mt-1">ส่งแล้ว ${deliveredPacks}/${packs} แพ็ค • ค้าง ${pendingPacks} แพ็ค</div>`
+                    : b.stockDeducted
                     ? '<div class="text-[10px] text-emerald-600 mt-1">✓ ตัดสต็อกแล้ว</div>'
                     : '<div class="text-[10px] text-slate-400 mt-1">ยังไม่ตัดสต็อก</div>'
                 }
               </td>
               <td class="py-4 px-4">
-                <div class="font-medium text-slate-800 truncate max-w-[260px]">${b.customerName}</div>
+                <div class="font-medium text-slate-800 truncate max-w-[230px]">${b.customerName}</div>
                 <div class="text-[11px] text-slate-400">ออกโดย: ${b.createdBy}</div>
               </td>
-              <td class="py-4 px-4 text-center font-medium text-slate-700 tabular-nums">${MSBStore.formatInt(packs)} แพ็ค</td>
+              <td class="py-4 px-4 text-center">
+                ${
+                  pendingPacks > 0
+                    ? `<button type="button" onclick="openBackorderModal('${b.id}')" title="คลิกเพื่อดูรายละเอียดและจัดส่งยอดค้างส่ง"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border hover:opacity-85 transition cursor-pointer ${stMeta.badge}">
+                        <span class="w-1.5 h-1.5 rounded-full ${stMeta.dot}"></span>
+                        <span>ค้างส่ง ${MSBStore.formatInt(pendingPacks)} แพ็ค</span>
+                      </button>`
+                    : canUpdate
+                    ? `<button type="button" onclick="openDocStatusModal('${b.id}')" title="คลิกเพื่ออัปเดตสถานะเอกสาร"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border hover:opacity-85 transition cursor-pointer ${stMeta.badge}">
+                        <span class="w-1.5 h-1.5 rounded-full ${stMeta.dot}"></span>
+                        <span>${stMeta.label}</span>
+                      </button>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${stMeta.badge}">
+                        <span class="w-1.5 h-1.5 rounded-full ${stMeta.dot}"></span>
+                        <span>${stMeta.label}</span>
+                      </span>`
+                }
+              </td>
+              <td class="py-4 px-4 text-center font-medium text-slate-700 tabular-nums">
+                <div>${MSBStore.formatInt(packs)} แพ็ค</div>
+                ${
+                  isDO && (pendingPacks > 0 || roundsCount > 1)
+                    ? `<div class="text-[10px] ${pendingPacks > 0 ? 'text-amber-700 font-semibold' : 'text-emerald-700'}">ส่งแล้ว ${deliveredPacks} (${roundsCount} รอบ)</div>`
+                    : ''
+                }
+              </td>
               <td class="py-4 px-4 text-center">${vatMap[b.vatType] || b.vatType}</td>
               <td class="py-4 px-4 text-right font-bold text-slate-800 tabular-nums">฿${MSBStore.formatMoney(b.grandTotal)}</td>
               <td class="py-4 px-5 text-right">
-                <button type="button" onclick="openPreview('${b.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-steel-50 border border-slate-200 text-slate-700 text-xs font-medium transition">
-                  <i data-lucide="printer" class="w-3.5 h-3.5 text-steel-600"></i>
-                  <span>พรีวิว / พิมพ์</span>
-                </button>
+                <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                  ${followUpBtnHtml}
+                  ${
+                    isDO && pendingPacks > 0
+                      ? `<button type="button" onclick="openBackorderModal('${b.id}')"
+                          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl ${
+                            canFulfillBackorder
+                              ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                              : 'bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800'
+                          } text-xs font-semibold transition">
+                          <i data-lucide="truck" class="w-3.5 h-3.5"></i>
+                          <span>${canFulfillBackorder ? 'ส่งยอดค้าง' : 'ดูยอดค้าง'}</span>
+                        </button>`
+                      : isDO && roundsCount > 1
+                      ? `<button type="button" onclick="openBackorderModal('${b.id}')"
+                          class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-medium transition">
+                          รอบส่ง (${roundsCount})
+                        </button>`
+                      : ''
+                  }
+                  ${
+                    canUpdate
+                      ? `<button type="button" onclick="openDocStatusModal('${b.id}')" title="เปลี่ยนสถานะเอกสาร"
+                          class="px-2.5 py-1.5 rounded-xl bg-steel-50 hover:bg-steel-100 border border-steel-200 text-steel-700 text-xs font-medium transition">
+                          สถานะ
+                        </button>`
+                      : ''
+                  }
+                  <button type="button" onclick="openPreview('${b.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-steel-50 border border-slate-200 text-slate-700 text-xs font-medium transition">
+                    <i data-lucide="printer" class="w-3.5 h-3.5 text-steel-600"></i>
+                    <span>พรีวิว / พิมพ์</span>
+                  </button>
+                </div>
               </td>
             </tr>
           `;
@@ -1288,11 +2197,350 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function openDocStatusModal(billId) {
+      const state = MSBStore.loadState();
+      const bill = state.bills.find((b) => b.id === billId);
+      if (!bill) return;
+      const meta = MSBStore.DOC_TYPES[bill.docType] || MSBStore.DOC_TYPES.TAX_INVOICE;
+      const curSt = resolveBillStatusMeta(bill);
+      const opts = MSBStore.DOC_STATUS_OPTIONS[bill.docType] || [];
+      selectedModalStatusCode = curSt.code;
+
+      document.getElementById('dsm-doc-id').value = bill.id;
+      document.getElementById('dsm-doc-subtitle').textContent = `${bill.docNo} • ${meta.thaiName}`;
+      document.getElementById('dsm-customer').textContent = bill.customerName;
+      document.getElementById('dsm-current-status').textContent = `สถานะปัจจุบัน: ${curSt.label}`;
+      document.getElementById('dsm-total').textContent = '฿' + MSBStore.formatMoney(bill.grandTotal);
+
+      renderDocStatusModalOptions(opts);
+      document.getElementById('doc-status-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderDocStatusModalOptions(opts) {
+      const container = document.getElementById('dsm-options-list');
+      if (!container) return;
+      container.innerHTML = opts
+        .map((o) => {
+          const isSel = o.code === selectedModalStatusCode;
+          return `
+            <button type="button" onclick="pickModalStatus('${o.code}')"
+              class="w-full p-3 rounded-xl border text-left flex items-start justify-between gap-2 transition ${
+                isSel ? 'border-navy-800 bg-steel-50/80 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'
+              }">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full ${o.dot}"></span>
+                  <span class="text-xs font-bold text-slate-800">${o.label}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${o.desc}</div>
+              </div>
+              <span class="text-[11px] font-semibold shrink-0 ${isSel ? 'text-navy-900' : 'text-slate-300'}">
+                ${isSel ? '✓ เลือกอยู่' : ''}
+              </span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function pickModalStatus(code) {
+      selectedModalStatusCode = code;
+      const state = MSBStore.loadState();
+      const billId = document.getElementById('dsm-doc-id').value;
+      const bill = state.bills.find((b) => b.id === billId);
+      if (bill) renderDocStatusModalOptions(MSBStore.DOC_STATUS_OPTIONS[bill.docType] || []);
+    }
+
+    function closeDocStatusModal() {
+      document.getElementById('doc-status-modal').classList.add('hidden');
+    }
+
+    async function handleSaveDocStatus() {
+      const billId = document.getElementById('dsm-doc-id').value;
+      const btn = document.getElementById('dsm-save-btn');
+      if (!billId || !selectedModalStatusCode) return;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'กำลังบันทึก...';
+      }
+      const res = await MSBStore.updateDocumentStatus(billId, selectedModalStatusCode);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกสถานะ';
+      }
+
+      if (!res.ok) {
+        MSBShell.showToast(res.error || 'ไม่สามารถอัปเดตสถานะได้', 'error');
+        return;
+      }
+      closeDocStatusModal();
+      MSBShell.showToast(`อัปเดตสถานะเอกสารเป็น "${res.status}" เรียบร้อยแล้ว`, 'success');
+      renderVatAuditStrip();
+      renderHistoryTable();
+    }
+
     function openPreview(billId) {
       const state = MSBStore.loadState();
       const bill = state.bills.find((b) => b.id === billId);
       if (bill) MSBShell.openBillPreviewModal(bill);
     }
+
+    function openPreviewByDocNo(docNo) {
+      const state = MSBStore.loadState();
+      const bill = state.bills.find((b) => b.docNo === docNo);
+      if (bill) MSBShell.openBillPreviewModal(bill);
+    }
+
+    // =========================================================================
+    // BACKORDER TRACKING & PARTIAL DELIVERY FULFILLMENT MODAL
+    // =========================================================================
+    function openBackorderModal(billIdOrDocNo) {
+      const state = MSBStore.loadState();
+      const bill = state.bills.find((b) => b.id === billIdOrDocNo || b.docNo === billIdOrDocNo);
+      if (!bill) return;
+
+      const role = MSBStore.getCurrentRole();
+      const canFulfill = role.canManageSystem || role.canReceiveStock;
+
+      document.getElementById('bo-bill-id').value = bill.docNo || bill.id;
+      document.getElementById('bo-doc-badge').textContent = bill.docNo;
+      document.getElementById('bo-customer-subtitle').textContent = `${bill.customerName} • วันที่ออกเอกสาร ${bill.date}`;
+
+      const totalOrdered = Number(bill.totalOrderedPacks) || bill.items.reduce((s, it) => s + (Number(it.qtyPacks) || 0), 0);
+      const totalDelivered =
+        bill.totalDeliveredPacks !== undefined
+          ? Number(bill.totalDeliveredPacks)
+          : bill.items.reduce((s, it) => s + (it.deliveredPacks !== undefined ? Number(it.deliveredPacks) : Number(it.qtyPacks) || 0), 0);
+      const totalPending =
+        bill.totalPendingPacks !== undefined ? Number(bill.totalPendingPacks) : Math.max(0, totalOrdered - totalDelivered);
+
+      let totalPendingSubUnits = 0;
+      bill.items.forEach((it) => {
+        const deliv = it.deliveredPacks !== undefined ? Number(it.deliveredPacks) : Number(it.qtyPacks) || 0;
+        const pend = it.pendingPacks !== undefined ? Number(it.pendingPacks) : Math.max(0, (Number(it.qtyPacks) || 0) - deliv);
+        totalPendingSubUnits += pend * (Number(it.unitsPerPack) || 1);
+      });
+
+      document.getElementById('bo-summary-kpis').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-[11px] text-slate-400">สั่งซื้อทั้งหมด</div>
+          <div class="text-lg font-bold text-slate-800 tabular-nums mt-0.5">${MSBStore.formatInt(totalOrdered)} <span class="text-xs font-normal text-slate-500">แพ็ค</span></div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+          <div class="text-[11px] text-emerald-700">ส่งแล้วสะสม</div>
+          <div class="text-lg font-bold text-emerald-800 tabular-nums mt-0.5">${MSBStore.formatInt(totalDelivered)} <span class="text-xs font-normal text-emerald-700">แพ็ค</span></div>
+        </div>
+        <div class="p-3.5 rounded-xl ${totalPending > 0 ? 'bg-amber-50 border-amber-300' : 'bg-emerald-50/70 border-emerald-200'} border">
+          <div class="text-[11px] ${totalPending > 0 ? 'text-amber-800' : 'text-emerald-700'}">ค้างส่งคงเหลือ</div>
+          <div class="text-lg font-bold ${totalPending > 0 ? 'text-amber-900' : 'text-emerald-800'} tabular-nums mt-0.5">
+            ${MSBStore.formatInt(totalPending)} <span class="text-xs font-normal">แพ็ค</span>
+          </div>
+          ${totalPending > 0 ? `<div class="text-[10px] text-amber-700">รวม ${MSBStore.formatInt(totalPendingSubUnits)} ชิ้นย่อย</div>` : '<div class="text-[10px] text-emerald-700">จัดส่งครบถ้วนแล้ว</div>'}
+        </div>
+      `;
+
+      const showFulfillControls = canFulfill && totalPending > 0 && bill.statusCode !== 'cancelled';
+      const actionHead = document.getElementById('bo-col-action-head');
+      if (actionHead) actionHead.textContent = showFulfillControls ? 'ส่งเพิ่มรอบนี้ (แพ็ค)' : 'สถานะรายการ';
+
+      const quickBox = document.getElementById('bo-quick-actions');
+      if (quickBox) {
+        quickBox.innerHTML = showFulfillControls
+          ? `<button type="button" onclick="fillMaxBackorderInputs()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-steel-50 border border-slate-200 text-[11px] font-semibold text-steel-700 transition">เติมเต็มตามสต็อกที่มี</button>
+             <a href="stock-product.html" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700 transition">รับสต็อกเพิ่ม →</a>`
+          : '';
+      }
+
+      const tbody = document.getElementById('bo-items-tbody');
+      tbody.innerHTML = bill.items
+        .map((it) => {
+          const ordered = Number(it.qtyPacks) || 0;
+          const deliv = it.deliveredPacks !== undefined ? Number(it.deliveredPacks) : ordered;
+          const pend = it.pendingPacks !== undefined ? Number(it.pendingPacks) : Math.max(0, ordered - deliv);
+          const prod = state.products.find((p) => p.id === it.productId || p.sku === it.sku);
+          const avail = prod ? Math.max(0, Number(prod.stockPacks) || 0) : 0;
+          const maxCanShip = Math.min(pend, avail);
+          const pendUnits = pend * (Number(it.unitsPerPack) || 1);
+
+          let actionCell = '';
+          if (pend <= 0) {
+            actionCell = '<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">ส่งครบแล้ว</span>';
+          } else if (!showFulfillControls) {
+            actionCell = '<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">รอฝ่ายคลังจัดส่ง</span>';
+          } else if (avail <= 0) {
+            actionCell = '<span class="text-[11px] font-medium text-rose-600">สต็อก 0 (รอรับเข้า)</span>';
+          } else {
+            actionCell = `
+              <input type="number" min="0" max="${maxCanShip}" value="${maxCanShip}"
+                data-bo-pid="${it.productId}" data-bo-sku="${it.sku}" data-bo-max="${maxCanShip}"
+                class="bo-deliver-input w-20 text-center rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold text-slate-800 tabular-nums focus:border-navy-800" />
+            `;
+          }
+
+          return `
+            <tr class="${pend > 0 ? 'bg-amber-50/25' : ''}">
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-800">${it.name}</div>
+                <div class="text-[11px] text-slate-400 font-mono">${it.sku} • 1 แพ็ค = ${it.unitsPerPack} ${it.unitName}</div>
+              </td>
+              <td class="py-3 px-3 text-center font-semibold text-slate-700 tabular-nums">${ordered}</td>
+              <td class="py-3 px-3 text-center font-semibold text-emerald-700 tabular-nums">${deliv}</td>
+              <td class="py-3 px-3 text-center tabular-nums">
+                ${
+                  pend > 0
+                    ? `<div class="font-bold text-amber-800">${pend} แพ็ค</div>
+                       <div class="text-[10px] text-amber-700">(${MSBStore.formatInt(pendUnits)} ${it.unitName})</div>`
+                    : '<span class="text-emerald-600 font-semibold">0</span>'
+                }
+              </td>
+              <td class="py-3 px-3 text-center tabular-nums">
+                <span class="font-semibold ${avail >= pend ? 'text-emerald-700' : avail > 0 ? 'text-amber-700' : 'text-rose-600'}">${avail} แพ็ค</span>
+              </td>
+              <td class="py-3 px-4 text-center">${actionCell}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      const fulfillPanel = document.getElementById('bo-fulfill-panel');
+      const errBox = document.getElementById('bo-error-box');
+      if (errBox) {
+        errBox.classList.add('hidden');
+        errBox.textContent = '';
+      }
+      if (fulfillPanel) {
+        fulfillPanel.classList.toggle('hidden', !showFulfillControls);
+        const noteInp = document.getElementById('bo-note-input');
+        const nextRound = (Array.isArray(bill.shipments) ? bill.shipments.length : 1) + 1;
+        if (noteInp) noteInp.value = `จัดส่งยอดค้างส่งรอบที่ ${nextRound}`;
+      }
+
+      const shipments = Array.isArray(bill.shipments) ? bill.shipments : [];
+      document.getElementById('bo-rounds-count').textContent = `${shipments.length} รอบจัดส่ง`;
+      const shipList = document.getElementById('bo-shipments-list');
+      if (shipments.length === 0) {
+        shipList.innerHTML = '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-400 text-center">ยังไม่มีประวัติรอบการจัดส่ง</div>';
+      } else {
+        shipList.innerHTML = shipments
+          .map(
+            (s) => `
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-start justify-between gap-2 text-xs">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-navy-800 text-white text-[11px] font-bold">รอบที่ ${s.roundNo}</span>
+                    <span class="font-semibold text-slate-700 tabular-nums">${s.shippedDate}</span>
+                    <span class="text-slate-400">• โดย ${s.actor || '-'}</span>
+                  </div>
+                  <div class="text-slate-700 pt-1">${s.itemsSummary}</div>
+                  ${s.note ? `<div class="text-[11px] text-slate-500">หมายเหตุ: ${s.note}</div>` : ''}
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold tabular-nums shrink-0">
+                  +${MSBStore.formatInt(s.totalPacks)} แพ็ค
+                </div>
+              </div>
+            `
+          )
+          .join('');
+      }
+
+      document.getElementById('backorder-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function fillMaxBackorderInputs() {
+      document.querySelectorAll('.bo-deliver-input').forEach((inp) => {
+        inp.value = inp.dataset.boMax || '0';
+      });
+    }
+
+    function closeBackorderModal() {
+      document.getElementById('backorder-modal').classList.add('hidden');
+    }
+
+    function printCurrentBackorderDoc() {
+      const docKey = document.getElementById('bo-bill-id')?.value;
+      const state = MSBStore.loadState();
+      const bill = state.bills.find((b) => b.docNo === docKey || b.id === docKey);
+      if (bill) {
+        closeBackorderModal();
+        MSBShell.openBillPreviewModal(bill);
+      }
+    }
+
+    async function submitBackorderDelivery() {
+      const docKey = document.getElementById('bo-bill-id')?.value;
+      const note = (document.getElementById('bo-note-input')?.value || '').trim();
+      const errBox = document.getElementById('bo-error-box');
+      const btn = document.getElementById('bo-submit-btn');
+
+      if (errBox) {
+        errBox.classList.add('hidden');
+        errBox.textContent = '';
+      }
+
+      const deliverItems = [];
+      document.querySelectorAll('.bo-deliver-input').forEach((inp) => {
+        const val = parseInt(inp.value, 10) || 0;
+        if (val > 0) {
+          deliverItems.push({
+            productId: inp.dataset.boPid,
+            sku: inp.dataset.boSku,
+            deliverPacks: val
+          });
+        }
+      });
+
+      if (deliverItems.length === 0) {
+        if (errBox) {
+          errBox.textContent = 'กรุณาระบุจำนวนแพ็คที่ต้องการจัดส่งเพิ่มอย่างน้อย 1 รายการ (หรือรับสต็อกเพิ่มเข้าคลังก่อน)';
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'กำลังตัดสต็อกและบันทึก...';
+      }
+
+      const res = await MSBStore.deliverRemaining(docKey, deliverItems, note);
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="truck" class="w-4 h-4"></i><span>ยืนยันจัดส่งรอบนี้</span>';
+        if (window.lucide) lucide.createIcons();
+      }
+
+      if (!res.ok) {
+        if (errBox) {
+          errBox.textContent = res.error || 'ไม่สามารถบันทึกการจัดส่งได้';
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const isComplete = Number(res.totalPendingPacks) === 0;
+      MSBShell.showToast(
+        isComplete
+          ? `จัดส่งรอบที่ ${res.roundNo} (+${res.shippedPacks} แพ็ค) ครบตามใบส่งสินค้า ${res.docNo} แล้ว!`
+          : `จัดส่งรอบที่ ${res.roundNo} (+${res.shippedPacks} แพ็ค) แล้ว • ยังค้างส่ง ${res.totalPendingPacks} แพ็ค`,
+        isComplete ? 'success' : 'info'
+      );
+
+      populateProducts();
+      renderVatAuditStrip();
+      renderHistoryTable();
+      // Refresh modal in-place so user sees the new Round immediately
+      openBackorderModal(res.docNo || docKey);
+    }
+
+    window.addEventListener('msb:synced', () => {
+      populateRefDocOptions();
+      renderVatAuditStrip();
+      renderHistoryTable();
+    });
 
     initBilling();
   </script>

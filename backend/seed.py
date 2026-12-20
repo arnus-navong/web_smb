@@ -30,6 +30,7 @@ try:
         CustomerType,
         DeliveryOrder,
         DeliveryOrderItem,
+        DeliveryOrderShipment,
         DeliveryOrderStatus,
         DocumentType,
         Invoice,
@@ -62,6 +63,7 @@ except ImportError:
         CustomerType,
         DeliveryOrder,
         DeliveryOrderItem,
+        DeliveryOrderShipment,
         DeliveryOrderStatus,
         DocumentType,
         Invoice,
@@ -437,6 +439,7 @@ def seed_sample_documents(
                 units_per_pack=p_nbk.units_per_pack,
                 sub_unit_name=p_nbk.sub_unit_name,
                 qty_packs=10,
+                delivered_packs=10,
                 price_per_pack=p_nbk.price_per_pack,
                 discount_amount=Decimal("0.00"),
                 line_total=p_nbk.price_per_pack * 10,
@@ -451,6 +454,7 @@ def seed_sample_documents(
                 units_per_pack=p_hgl.units_per_pack,
                 sub_unit_name=p_hgl.sub_unit_name,
                 qty_packs=5,
+                delivered_packs=5,
                 price_per_pack=p_hgl.price_per_pack,
                 discount_amount=do_disc,
                 line_total=p_hgl.price_per_pack * 5 - do_disc,
@@ -458,6 +462,18 @@ def seed_sample_documents(
         ],
     )
     session.add(do)
+    session.flush()
+    session.add(
+        DeliveryOrderShipment(
+            delivery_order_id=do.id,
+            round_no=1,
+            shipped_date=do_date,
+            total_packs=15,
+            items_summary=f"{p_nbk.name} x 10 แพ็ค, {p_hgl.name} x 5 แพ็ค",
+            note="จัดส่งครบตามจำนวนสั่งซื้อในรอบที่ 1",
+            created_by=store_user.id,
+        )
+    )
     for prod_obj, lot_obj, qty in [(p_nbk, lot_nbk, 10), (p_hgl, lot_hgl, 5)]:
         before_qty = prod_obj.stock_packs
         prod_obj.stock_packs -= qty

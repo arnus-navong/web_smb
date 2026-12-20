@@ -10,7 +10,7 @@ Mungkang Stock Billing (MSB) — FastAPI Backend Server (SQLModel + XAMPP MariaD
 """
 
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timedelta
+from datetime import date, date as DateType, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 import re
@@ -35,6 +35,7 @@ try:
         CustomerType,
         DeliveryOrder,
         DeliveryOrderItem,
+        DeliveryOrderShipment,
         DeliveryOrderStatus,
         DocumentType,
         Invoice,
@@ -69,6 +70,7 @@ except ImportError:
         CustomerType,
         DeliveryOrder,
         DeliveryOrderItem,
+        DeliveryOrderShipment,
         DeliveryOrderStatus,
         DocumentType,
         Invoice,
@@ -202,7 +204,7 @@ def _fmt_dt(dt: Optional[datetime], fallback: str = "-") -> str:
     return dt.strftime("%Y-%m-%d %H:%M") if dt else fallback
 
 
-def _fmt_date(d: Optional[date], fallback: str = "") -> str:
+def _fmt_date(d: Optional[DateType], fallback: str = "") -> str:
     return d.isoformat() if d else fallback
 
 
@@ -308,31 +310,60 @@ def _serialize_customer_ui(c: Customer) -> Dict[str, Any]:
 def _build_unified_bills(session: Session) -> List[Dict[str, Any]]:
     customers_by_id = {c.id: c for c in session.exec(select(Customer)).all()}
     users_by_id = {u.id: u for u in session.exec(select(User)).all()}
+    quotations_all = session.exec(select(Quotation).order_by(desc(Quotation.issue_date), desc(Quotation.id))).all()
+    dos_all = session.exec(select(DeliveryOrder).order_by(desc(DeliveryOrder.issue_date), desc(DeliveryOrder.id))).all()
+    invoices_all = session.exec(select(Invoice).order_by(desc(Invoice.issue_date), desc(Invoice.id))).all()
+
+    qt_docno_by_id = {q.id: q.doc_no for q in quotations_all}
+    do_docno_by_id = {d.id: d.doc_no for d in dos_all}
+    iv_docno_by_id = {i.id: i.doc_no for i in invoices_all}
+    iv_type_by_id = {
+        i.id: ("INVOICE" if i.invoice_kind == InvoiceKind.COMMERCIAL_INVOICE else "TAX_INVOICE")
+        for i in invoices_all
+    }
+
+    # Build reverse links so parent QT / DO / IV can show follow-up docs
+    linked_from_qt: Dict[int, List[Dict[str, str]]] = {}
+    linked_from_do: Dict[int, List[Dict[str, str]]] = {}
+    linked_from_iv: Dict[int, List[Dict[str, str]]] = {}
+    for d in dos_all:
+        if d.quotation_id:
+            linked_from_qt.setdefault(d.quotation_id, []).append({"docNo": d.doc_no, "docType": "DELIVERY_NOTE"})
+        if d.invoice_id:
+            linked_from_iv.setdefault(d.invoice_id, []).append({"docNo": d.doc_no, "docType": "DELIVERY_NOTE"})
+    for inv in invoices_all:
+        dt_ui = iv_type_by_id[inv.id]
+        if inv.quotation_id:
+            linked_from_qt.setdefault(inv.quotation_id, []).append({"docNo": inv.doc_no, "docType": dt_ui})
+        if inv.delivery_order_id:
+            linked_from_do.setdefault(inv.delivery_order_id, []).append({"docNo": inv.doc_no, "docType": dt_ui})
+
     bills: List[Dict[str, Any]] = []
 
     qt_status_th = {
         QuotationStatus.DRAFT: "ร่างเอกสาร",
-        QuotationStatus.SENT: "รออนุมัติ",
-        QuotationStatus.APPROVED: "อนุมัติแล้ว",
+        QuotationStatus.SENT: "กำลังรอพิจารณา",
+        QuotationStatus.APPROVED: "อนุมัติแล้ว • รอใบแจ้งหนี้",
         QuotationStatus.REJECTED: "ไม่อนุมัติ",
         QuotationStatus.EXPIRED: "หมดอายุ",
-        QuotationStatus.CONVERTED: "เปิดบิลแล้ว",
+        QuotationStatus.CONVERTED: "ออกใบแจ้งหนี้แล้ว",
     }
     do_status_th = {
         DeliveryOrderStatus.DRAFT: "ร่างเอกสาร",
-        DeliveryOrderStatus.PREPARING: "กำลังจัดเตรียม",
+        DeliveryOrderStatus.PREPARING: "กำลังจัดเตรียมสินค้า",
         DeliveryOrderStatus.SHIPPED: "กำลังจัดส่ง",
-        DeliveryOrderStatus.DELIVERED: "จัดส่งแล้ว",
+        DeliveryOrderStatus.PARTIAL_DELIVERED: "ส่งยังไม่ครบ (ค้างส่ง)",
+        DeliveryOrderStatus.DELIVERED: "จัดส่งแล้ว • รอใบแจ้งหนี้",
         DeliveryOrderStatus.CANCELLED: "ยกเลิก",
     }
     iv_status_th = {
         PaymentStatus.UNPAID: "รอชำระเงิน",
         PaymentStatus.PARTIAL: "ชำระบางส่วน",
-        PaymentStatus.PAID: "ชำระแล้ว",
-        PaymentStatus.VOID: "ยกเลิก",
+        PaymentStatus.PAID: "ชำระเงินแล้ว",
+        PaymentStatus.VOID: "ยกเลิกเอกสาร",
     }
 
-    for q in session.exec(select(Quotation).order_by(desc(Quotation.issue_date), desc(Quotation.id))).all():
+    for q in quotations_all:
         items = session.exec(
             select(QuotationItem).where(QuotationItem.quotation_id == q.id).order_by(QuotationItem.line_no)
         ).all()
@@ -349,6 +380,9 @@ def _build_unified_bills(session: Session) -> List[Dict[str, Any]]:
                 "customerId": f"C{q.customer_id:03d}",
                 "customerName": cust.company_name if cust else "-",
                 "vatType": _vat_mode_to_ui(q.vat_mode),
+                "refDocNo": None,
+                "refDocType": None,
+                "linkedDocs": linked_from_qt.get(q.id, []),
                 "items": [
                     {
                         "productId": f"P{it.product_id:03d}",
@@ -368,18 +402,54 @@ def _build_unified_bills(session: Session) -> List[Dict[str, Any]]:
                 "vatAmount": float(q.vat_amount),
                 "grandTotal": float(q.grand_total),
                 "status": qt_status_th.get(q.status, q.status.value),
+                "statusCode": q.status.value,
                 "stockDeducted": False,
                 "createdBy": creator.full_name if creator else "-",
                 "note": q.note or "",
             }
         )
 
-    for d in session.exec(select(DeliveryOrder).order_by(desc(DeliveryOrder.issue_date), desc(DeliveryOrder.id))).all():
+    for d in dos_all:
         items = session.exec(
             select(DeliveryOrderItem).where(DeliveryOrderItem.delivery_order_id == d.id).order_by(DeliveryOrderItem.line_no)
         ).all()
+        shipments = session.exec(
+            select(DeliveryOrderShipment)
+            .where(DeliveryOrderShipment.delivery_order_id == d.id)
+            .order_by(DeliveryOrderShipment.round_no)
+        ).all()
         cust = customers_by_id.get(d.customer_id)
         creator = users_by_id.get(d.created_by)
+        ref_qt_no = qt_docno_by_id.get(d.quotation_id) if d.quotation_id else None
+        ref_iv_no = iv_docno_by_id.get(d.invoice_id) if d.invoice_id else None
+        ref_doc_no = ref_iv_no or ref_qt_no
+        ref_doc_type = (iv_type_by_id.get(d.invoice_id) if d.invoice_id else None) or ("QUOTATION" if ref_qt_no else None)
+        serialized_items = []
+        total_ordered_packs = 0
+        total_delivered_packs = 0
+        for it in items:
+            qty_p = int(it.qty_packs or 0)
+            deliv_p = int(it.delivered_packs or 0)
+            if d.status == DeliveryOrderStatus.DELIVERED and deliv_p == 0 and qty_p > 0:
+                deliv_p = qty_p
+            pend_p = max(0, qty_p - deliv_p)
+            total_ordered_packs += qty_p
+            total_delivered_packs += deliv_p
+            serialized_items.append(
+                {
+                    "productId": f"P{it.product_id:03d}",
+                    "sku": it.sku_snapshot,
+                    "name": it.product_name_snapshot,
+                    "unitsPerPack": it.units_per_pack,
+                    "unitName": it.sub_unit_name,
+                    "qtyPacks": qty_p,
+                    "deliveredPacks": deliv_p,
+                    "pendingPacks": pend_p,
+                    "pricePerPack": float(it.price_per_pack),
+                    "discount": float(it.discount_amount),
+                }
+            )
+        total_pending_packs = max(0, total_ordered_packs - total_delivered_packs)
         bills.append(
             {
                 "id": f"DO-{d.id}",
@@ -391,18 +461,27 @@ def _build_unified_bills(session: Session) -> List[Dict[str, Any]]:
                 "customerId": f"C{d.customer_id:03d}",
                 "customerName": cust.company_name if cust else "-",
                 "vatType": _vat_mode_to_ui(d.vat_mode),
-                "items": [
+                "refDocNo": ref_doc_no,
+                "refDocType": ref_doc_type,
+                "refQuotationDocNo": ref_qt_no,
+                "refInvoiceDocNo": ref_iv_no,
+                "linkedDocs": linked_from_do.get(d.id, []),
+                "items": serialized_items,
+                "totalOrderedPacks": total_ordered_packs,
+                "totalDeliveredPacks": total_delivered_packs,
+                "totalPendingPacks": total_pending_packs,
+                "shipments": [
                     {
-                        "productId": f"P{it.product_id:03d}",
-                        "sku": it.sku_snapshot,
-                        "name": it.product_name_snapshot,
-                        "unitsPerPack": it.units_per_pack,
-                        "unitName": it.sub_unit_name,
-                        "qtyPacks": it.qty_packs,
-                        "pricePerPack": float(it.price_per_pack),
-                        "discount": float(it.discount_amount),
+                        "id": s.id,
+                        "roundNo": s.round_no,
+                        "shippedDate": _fmt_date(s.shipped_date),
+                        "totalPacks": s.total_packs,
+                        "itemsSummary": s.items_summary,
+                        "note": s.note or "",
+                        "actor": users_by_id[s.created_by].full_name if s.created_by in users_by_id else "-",
+                        "createdAt": _fmt_dt(s.created_at),
                     }
-                    for it in items
+                    for s in shipments
                 ],
                 "subtotal": float(d.subtotal),
                 "discountTotal": float(d.discount_amount),
@@ -410,19 +489,24 @@ def _build_unified_bills(session: Session) -> List[Dict[str, Any]]:
                 "vatAmount": float(d.vat_amount),
                 "grandTotal": float(d.grand_total),
                 "status": do_status_th.get(d.status, d.status.value),
+                "statusCode": d.status.value,
                 "stockDeducted": bool(d.stock_deducted),
                 "createdBy": creator.full_name if creator else "-",
                 "note": d.note or "",
             }
         )
 
-    for inv in session.exec(select(Invoice).order_by(desc(Invoice.issue_date), desc(Invoice.id))).all():
+    for inv in invoices_all:
         items = session.exec(
             select(InvoiceItem).where(InvoiceItem.invoice_id == inv.id).order_by(InvoiceItem.line_no)
         ).all()
         cust = customers_by_id.get(inv.customer_id)
         creator = users_by_id.get(inv.created_by)
         doc_type_ui = "INVOICE" if inv.invoice_kind == InvoiceKind.COMMERCIAL_INVOICE else "TAX_INVOICE"
+        ref_do_no = do_docno_by_id.get(inv.delivery_order_id) if inv.delivery_order_id else None
+        ref_qt_no = qt_docno_by_id.get(inv.quotation_id) if inv.quotation_id else None
+        ref_doc_no = ref_do_no or ref_qt_no
+        ref_doc_type = "DELIVERY_NOTE" if ref_do_no else ("QUOTATION" if ref_qt_no else None)
         bills.append(
             {
                 "id": f"IV-{inv.id}",
@@ -434,6 +518,11 @@ def _build_unified_bills(session: Session) -> List[Dict[str, Any]]:
                 "customerId": f"C{inv.customer_id:03d}",
                 "customerName": cust.company_name if cust else "-",
                 "vatType": _vat_mode_to_ui(inv.vat_mode),
+                "refDocNo": ref_doc_no,
+                "refDocType": ref_doc_type,
+                "refDeliveryOrderDocNo": ref_do_no,
+                "refQuotationDocNo": ref_qt_no,
+                "linkedDocs": linked_from_iv.get(inv.id, []),
                 "items": [
                     {
                         "productId": f"P{it.product_id:03d}",
@@ -453,6 +542,7 @@ def _build_unified_bills(session: Session) -> List[Dict[str, Any]]:
                 "vatAmount": float(inv.vat_amount),
                 "grandTotal": float(inv.grand_total),
                 "status": iv_status_th.get(inv.payment_status, inv.payment_status.value),
+                "statusCode": inv.payment_status.value,
                 "stockDeducted": bool(inv.stock_deducted),
                 "createdBy": creator.full_name if creator else "-",
                 "note": inv.note or "",
@@ -556,12 +646,31 @@ class DocumentItemInput(BaseModel):
 class DocumentCreateRequest(BaseModel):
     docType: str  # QUOTATION | DELIVERY_NOTE | TAX_INVOICE | INVOICE | QT | DO | IV
     customerId: Union[int, str]
-    date: Optional[date] = None
-    dueDate: Optional[date] = None
+    date: Optional[DateType] = None
+    dueDate: Optional[DateType] = None
     vatType: str = "EXCLUDE"  # EXCLUDE | INCLUDE | NO_VAT
     deductStock: Optional[bool] = None
+    allowPartialDelivery: bool = False
+    refDocNo: Optional[str] = None
     note: Optional[str] = None
     items: List[DocumentItemInput]
+
+
+class BackorderDeliverItemInput(BaseModel):
+    productId: Optional[Union[int, str]] = None
+    sku: Optional[str] = None
+    deliverPacks: int = PydanticField(ge=1)
+
+
+class BackorderDeliverRequest(BaseModel):
+    items: List[BackorderDeliverItemInput]
+    shippedDate: Optional[DateType] = None
+    note: Optional[str] = None
+
+
+class DocumentStatusUpdateRequest(BaseModel):
+    status_code: str
+    note: Optional[str] = None
 
 
 class AuditLogCreateRequest(BaseModel):
@@ -1530,6 +1639,107 @@ def list_documents(session: Session = Depends(get_session)):
     return _build_unified_bills(session)
 
 
+@app.patch("/api/v1/documents/{doc_id}/status", tags=["Billing & Documents"])
+def update_document_status(
+    doc_id: str,
+    payload: DocumentStatusUpdateRequest,
+    x_actor_email: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    """Update status of a Quotation (QT), Delivery Order (DO), or Invoice (IV) in MySQL."""
+    actor = _resolve_actor(session, x_actor_email)
+    key = doc_id.strip()
+    code_val = payload.status_code.strip().lower()
+
+    # 1. Try Quotation (QT-1 or QT-YYYYMM-XXX)
+    qt = session.exec(select(Quotation).where(Quotation.doc_no == key)).first()
+    if qt is None and key.upper().startswith("QT-"):
+        parts = key.split("-")
+        if len(parts) == 2 and parts[1].isdigit():
+            qt = session.get(Quotation, int(parts[1]))
+    if qt is not None:
+        try:
+            new_st = QuotationStatus(code_val)
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"สถานะใบเสนอราคาไม่ถูกต้อง: {code_val}")
+        qt.status = new_st
+        if payload.note is not None:
+            qt.note = payload.note.strip() or qt.note
+        session.add(qt)
+        _record_audit(
+            session,
+            actor,
+            module="document",
+            action="UPDATE_DOC_STATUS",
+            detail=f"อัปเดตสถานะใบเสนอราคา {qt.doc_no} เป็น {new_st.value}",
+            severity=AuditSeverity.INFO,
+            target_table="quotations",
+            target_id=qt.doc_no,
+        )
+        session.commit()
+        return {"ok": True, "docNo": qt.doc_no, "statusCode": new_st.value}
+
+    # 2. Try Delivery Order (DO-1 or DO-YYYYMM-XXX)
+    do = session.exec(select(DeliveryOrder).where(DeliveryOrder.doc_no == key)).first()
+    if do is None and key.upper().startswith("DO-"):
+        parts = key.split("-")
+        if len(parts) == 2 and parts[1].isdigit():
+            do = session.get(DeliveryOrder, int(parts[1]))
+    if do is not None:
+        try:
+            new_st = DeliveryOrderStatus(code_val)
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"สถานะใบส่งสินค้าไม่ถูกต้อง: {code_val}")
+        do.status = new_st
+        if payload.note is not None:
+            do.note = payload.note.strip() or do.note
+        session.add(do)
+        _record_audit(
+            session,
+            actor,
+            module="document",
+            action="UPDATE_DOC_STATUS",
+            detail=f"อัปเดตสถานะใบส่งสินค้า {do.doc_no} เป็น {new_st.value}",
+            severity=AuditSeverity.INFO,
+            target_table="delivery_orders",
+            target_id=do.doc_no,
+        )
+        session.commit()
+        return {"ok": True, "docNo": do.doc_no, "statusCode": new_st.value}
+
+    # 3. Try Invoice (IV-1 or IV-YYYYMM-XXX)
+    inv = session.exec(select(Invoice).where(Invoice.doc_no == key)).first()
+    if inv is None and key.upper().startswith(("IV-", "INV-")):
+        parts = key.split("-")
+        if len(parts) == 2 and parts[1].isdigit():
+            inv = session.get(Invoice, int(parts[1]))
+    if inv is not None:
+        try:
+            new_st = PaymentStatus(code_val)
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"สถานะใบแจ้งหนี้/ใบกำกับภาษีไม่ถูกต้อง: {code_val}")
+        inv.payment_status = new_st
+        if new_st == PaymentStatus.PAID and inv.paid_at is None:
+            inv.paid_at = datetime.now()
+        if payload.note is not None:
+            inv.note = payload.note.strip() or inv.note
+        session.add(inv)
+        _record_audit(
+            session,
+            actor,
+            module="billing",
+            action="UPDATE_DOC_STATUS",
+            detail=f"อัปเดตสถานะเอกสาร {inv.doc_no} เป็น {new_st.value}",
+            severity=AuditSeverity.INFO,
+            target_table="invoices",
+            target_id=inv.doc_no,
+        )
+        session.commit()
+        return {"ok": True, "docNo": inv.doc_no, "statusCode": new_st.value}
+
+    raise HTTPException(status_code=404, detail=f"ไม่พบเอกสาร: {doc_id}")
+
+
 def _deduct_fifo_stock(
     session: Session,
     prod: Product,
@@ -1672,21 +1882,60 @@ def create_document(
         return {"ok": True, "docNo": doc_no, "docType": "QUOTATION", "grandTotal": float(grand_total)}
 
     if doc_type_key in ("DELIVERY_NOTE", "DO"):
-        should_deduct = True if payload.deductStock is None else payload.deductStock
+        ref_key = (payload.refDocNo or "").strip()
+        ref_qt: Optional[Quotation] = None
+        ref_inv: Optional[Invoice] = None
+        if ref_key:
+            ref_qt = session.exec(select(Quotation).where(Quotation.doc_no == ref_key)).first()
+            if ref_qt is None:
+                ref_inv = session.exec(select(Invoice).where(Invoice.doc_no == ref_key)).first()
+
+        # Prevent double stock deduction if creating DO from an Invoice that already deducted stock
+        if payload.deductStock is None:
+            should_deduct = False if (ref_inv is not None and ref_inv.stock_deducted) else True
+        else:
+            should_deduct = payload.deductStock
+
+        allow_partial = bool(payload.allowPartialDelivery)
         doc_no = generate_next_doc_no(session, DocumentType.DO, issue_dt)
         do_items: List[DeliveryOrderItem] = []
+        round1_parts: List[str] = []
+        pending_parts: List[str] = []
+
         for idx, (prod, line, unit_price, line_total) in enumerate(resolved_items, start=1):
             lot_id = None
+            delivered_now = line.qtyPacks
             if should_deduct:
-                lot_id = _deduct_fifo_stock(
-                    session,
-                    prod,
-                    line.qtyPacks,
-                    StockReferenceType.DELIVERY_ORDER,
-                    doc_no,
-                    actor,
-                    f"ตัดสต็อกอัตโนมัติตามใบส่งสินค้า {doc_no}",
-                )
+                if allow_partial:
+                    delivered_now = min(line.qtyPacks, max(0, prod.stock_packs))
+                    if delivered_now > 0:
+                        lot_id = _deduct_fifo_stock(
+                            session,
+                            prod,
+                            delivered_now,
+                            StockReferenceType.DELIVERY_ORDER,
+                            doc_no,
+                            actor,
+                            f"ตัดสต็อกรอบที่ 1 ตามใบส่งสินค้า {doc_no} (สั่ง {line.qtyPacks} ส่งรอบนี้ {delivered_now} แพ็ค)",
+                        )
+                else:
+                    lot_id = _deduct_fifo_stock(
+                        session,
+                        prod,
+                        line.qtyPacks,
+                        StockReferenceType.DELIVERY_ORDER,
+                        doc_no,
+                        actor,
+                        f"ตัดสต็อกอัตโนมัติตามใบส่งสินค้า {doc_no}",
+                    )
+                    delivered_now = line.qtyPacks
+
+            pending_now = max(0, line.qtyPacks - delivered_now)
+            if delivered_now > 0:
+                round1_parts.append(f"{prod.name} x {delivered_now} แพ็ค")
+            if pending_now > 0:
+                pending_parts.append(f"{prod.name} ค้าง {pending_now} แพ็ค")
+
             do_items.append(
                 DeliveryOrderItem(
                     line_no=idx,
@@ -1698,13 +1947,22 @@ def create_document(
                     units_per_pack=prod.units_per_pack,
                     sub_unit_name=prod.sub_unit_name,
                     qty_packs=line.qtyPacks,
+                    delivered_packs=delivered_now,
                     price_per_pack=unit_price,
                     discount_amount=line.discount,
                     line_total=line_total,
                 )
             )
+
+        total_ordered = sum(it.qty_packs for it in do_items)
+        total_delivered = sum(it.delivered_packs for it in do_items)
+        total_pending = max(0, total_ordered - total_delivered)
+        do_status = DeliveryOrderStatus.PARTIAL_DELIVERED if total_pending > 0 else DeliveryOrderStatus.DELIVERED
+
         do = DeliveryOrder(
             doc_no=doc_no,
+            quotation_id=ref_qt.id if ref_qt else (ref_inv.quotation_id if ref_inv else None),
+            invoice_id=ref_inv.id if ref_inv else None,
             customer_id=customer.id,
             issue_date=issue_dt,
             delivery_date=due_dt,
@@ -1716,28 +1974,89 @@ def create_document(
             before_vat_amount=before_vat,
             vat_amount=vat_amount,
             grand_total=grand_total,
-            stock_deducted=should_deduct,
-            status=DeliveryOrderStatus.DELIVERED,
+            stock_deducted=bool((should_deduct and total_delivered > 0) or (ref_inv is not None and ref_inv.stock_deducted)),
+            status=do_status,
             note=payload.note,
             created_by=actor.id if actor else None,
             items=do_items,
         )
         session.add(do)
+        session.flush()
+
+        # Sync parent Quotation / Invoice linkage
+        if ref_qt and ref_qt.status in (QuotationStatus.DRAFT, QuotationStatus.SENT):
+            ref_qt.status = QuotationStatus.APPROVED
+            session.add(ref_qt)
+        if ref_inv and ref_inv.delivery_order_id is None:
+            ref_inv.delivery_order_id = do.id
+            session.add(ref_inv)
+
+        summary_txt = ", ".join(round1_parts) if round1_parts else "ยังไม่สามารถจัดส่งในรอบที่ 1 (สต็อกคลัง 0 แพ็ค)"
+        if pending_parts:
+            summary_txt += f" | ค้างส่ง: {', '.join(pending_parts)}"
+
+        ref_note_suffix = f" (อ้างอิง {ref_key})" if ref_key else ""
+        session.add(
+            DeliveryOrderShipment(
+                delivery_order_id=do.id,
+                round_no=1,
+                shipped_date=issue_dt,
+                total_packs=total_delivered,
+                items_summary=summary_txt,
+                note=(
+                    f"จัดส่งรอบที่ 1 (ทยอยส่ง {total_delivered}/{total_ordered} แพ็ค • ค้างส่ง {total_pending} แพ็ค){ref_note_suffix}"
+                    if total_pending > 0
+                    else f"จัดส่งครบตามจำนวนสั่งซื้อในรอบที่ 1{ref_note_suffix}"
+                ),
+                created_by=actor.id if actor else None,
+            )
+        )
+
         _record_audit(
             session,
             actor,
             module="document",
             action="CREATE_DELIVERY_NOTE",
-            detail=f"ออกใบส่งสินค้า {doc_no} ลูกค้า {customer.company_name} ยอด ฿{grand_total:,.2f}",
-            severity=AuditSeverity.SUCCESS,
+            detail=(
+                f"ออกใบส่งสินค้า {doc_no}{ref_note_suffix} (ส่งยังไม่ครบ: ส่งรอบแรก {total_delivered}/{total_ordered} แพ็ค • ค้างส่ง {total_pending} แพ็ค)"
+                if total_pending > 0
+                else f"ออกใบส่งสินค้า {doc_no}{ref_note_suffix} ลูกค้า {customer.company_name} ยอด ฿{grand_total:,.2f}"
+            ),
+            severity=AuditSeverity.WARNING if total_pending > 0 else AuditSeverity.SUCCESS,
             target_table="delivery_orders",
             target_id=doc_no,
         )
         session.commit()
-        return {"ok": True, "docNo": doc_no, "docType": "DELIVERY_NOTE", "grandTotal": float(grand_total)}
+        return {
+            "ok": True,
+            "docNo": doc_no,
+            "docType": "DELIVERY_NOTE",
+            "refDocNo": ref_key or None,
+            "stockDeducted": bool(do.stock_deducted),
+            "statusCode": do_status.value,
+            "grandTotal": float(grand_total),
+            "totalOrderedPacks": total_ordered,
+            "totalDeliveredPacks": total_delivered,
+            "totalPendingPacks": total_pending,
+        }
 
     # Default: TAX_INVOICE / INVOICE / IV
-    should_deduct = True if payload.deductStock is None else payload.deductStock
+    ref_key = (payload.refDocNo or "").strip()
+    ref_do: Optional[DeliveryOrder] = None
+    ref_qt: Optional[Quotation] = None
+    if ref_key:
+        ref_do = session.exec(select(DeliveryOrder).where(DeliveryOrder.doc_no == ref_key)).first()
+        if ref_do is not None and ref_do.quotation_id:
+            ref_qt = session.get(Quotation, ref_do.quotation_id)
+        if ref_do is None:
+            ref_qt = session.exec(select(Quotation).where(Quotation.doc_no == ref_key)).first()
+
+    # Prevent double stock deduction if invoicing from a DO that already deducted stock
+    if payload.deductStock is None:
+        should_deduct = False if (ref_do is not None and ref_do.stock_deducted) else True
+    else:
+        should_deduct = payload.deductStock
+
     inv_kind = InvoiceKind.COMMERCIAL_INVOICE if doc_type_key == "INVOICE" else InvoiceKind.TAX_INVOICE_RECEIPT
     pay_status = PaymentStatus.UNPAID if inv_kind == InvoiceKind.COMMERCIAL_INVOICE else PaymentStatus.PAID
     doc_no = generate_next_doc_no(session, DocumentType.IV, issue_dt)
@@ -1775,6 +2094,8 @@ def create_document(
     inv = Invoice(
         doc_no=doc_no,
         invoice_kind=inv_kind,
+        quotation_id=ref_qt.id if ref_qt else None,
+        delivery_order_id=ref_do.id if ref_do else None,
         customer_id=customer.id,
         issue_date=issue_dt,
         due_date=due_dt,
@@ -1785,7 +2106,7 @@ def create_document(
         before_vat_amount=before_vat,
         vat_amount=vat_amount,
         grand_total=grand_total,
-        stock_deducted=should_deduct,
+        stock_deducted=bool(should_deduct or (ref_do is not None and ref_do.stock_deducted)),
         payment_status=pay_status,
         paid_at=datetime.now() if pay_status == PaymentStatus.PAID else None,
         note=payload.note,
@@ -1793,18 +2114,206 @@ def create_document(
         items=inv_items,
     )
     session.add(inv)
+    session.flush()
+
+    # Auto-link & advance status of parent Quotation / DeliveryOrder
+    if ref_qt and ref_qt.status not in (QuotationStatus.REJECTED, QuotationStatus.EXPIRED):
+        ref_qt.status = QuotationStatus.CONVERTED
+        session.add(ref_qt)
+    if ref_do and ref_do.invoice_id is None:
+        ref_do.invoice_id = inv.id
+        session.add(ref_do)
+
+    ref_note_suffix = f" (อ้างอิง {ref_key})" if ref_key else ""
     _record_audit(
         session,
         actor,
         module="billing",
         action=f"CREATE_{doc_type_key}",
-        detail=f"ออกเอกสาร {doc_no} ลูกค้า {customer.company_name} ยอด ฿{grand_total:,.2f} (VAT ฿{vat_amount:,.2f})",
+        detail=f"ออกเอกสาร {doc_no}{ref_note_suffix} ลูกค้า {customer.company_name} ยอด ฿{grand_total:,.2f} (VAT ฿{vat_amount:,.2f})",
         severity=AuditSeverity.SUCCESS,
         target_table="invoices",
         target_id=doc_no,
     )
     session.commit()
-    return {"ok": True, "docNo": doc_no, "docType": doc_type_key, "grandTotal": float(grand_total)}
+    return {
+        "ok": True,
+        "docNo": doc_no,
+        "docType": doc_type_key,
+        "refDocNo": ref_key or None,
+        "stockDeducted": bool(inv.stock_deducted),
+        "grandTotal": float(grand_total),
+    }
+
+
+@app.get("/api/v1/delivery-orders/backorders", tags=["Billing & Documents"])
+def list_backorder_delivery_orders(session: Session = Depends(get_session)):
+    """Return all Delivery Orders that still have pending (undelivered) backorder items."""
+    bills = _build_unified_bills(session)
+    return [
+        b
+        for b in bills
+        if b.get("docType") == "DELIVERY_NOTE"
+        and (b.get("statusCode") == DeliveryOrderStatus.PARTIAL_DELIVERED.value or (b.get("totalPendingPacks") or 0) > 0)
+    ]
+
+
+@app.post("/api/v1/delivery-orders/{doc_id}/deliver-remaining", tags=["Billing & Documents"])
+def deliver_remaining_backorder(
+    doc_id: str,
+    payload: BackorderDeliverRequest,
+    x_actor_email: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    """Fulfill remaining backorder packs on an existing Delivery Order (updates same DO + records shipment round)."""
+    if not payload.items:
+        raise HTTPException(status_code=400, detail="กรุณาระบุรายการสินค้าที่ต้องการจัดส่งเพิ่มอย่างน้อย 1 รายการ")
+
+    actor = _resolve_actor(session, x_actor_email)
+    if actor and actor.role not in (UserRole.ADMIN, UserRole.STORE):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="เฉพาะฝ่ายคลังสินค้า (Store) หรือผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถตัดสต็อกจัดส่งยอดค้างส่งได้",
+        )
+
+    key = doc_id.strip()
+    do = session.exec(select(DeliveryOrder).where(DeliveryOrder.doc_no == key)).first()
+    if do is None and key.upper().startswith("DO-"):
+        parts = key.split("-")
+        if len(parts) == 2 and parts[1].isdigit():
+            do = session.get(DeliveryOrder, int(parts[1]))
+    if do is None:
+        raise HTTPException(status_code=404, detail=f"ไม่พบใบส่งสินค้า: {doc_id}")
+    if do.status == DeliveryOrderStatus.CANCELLED:
+        raise HTTPException(status_code=400, detail=f"ใบส่งสินค้า {do.doc_no} ถูกยกเลิกแล้ว ไม่สามารถจัดส่งเพิ่มเติมได้")
+
+    do_items = session.exec(
+        select(DeliveryOrderItem)
+        .where(DeliveryOrderItem.delivery_order_id == do.id)
+        .order_by(DeliveryOrderItem.line_no)
+    ).all()
+    if not do_items:
+        raise HTTPException(status_code=400, detail="ไม่พบรายการสินค้าในใบส่งสินค้านี้")
+
+    existing_shipments = session.exec(
+        select(DeliveryOrderShipment)
+        .where(DeliveryOrderShipment.delivery_order_id == do.id)
+        .order_by(DeliveryOrderShipment.round_no)
+    ).all()
+    next_round = (max((s.round_no for s in existing_shipments), default=0)) + 1
+
+    items_by_pid = {it.product_id: it for it in do_items}
+    items_by_sku = {it.sku_snapshot.upper(): it for it in do_items}
+
+    round_packs = 0
+    round_parts: List[str] = []
+
+    for req_line in payload.items:
+        target_item: Optional[DeliveryOrderItem] = None
+        if req_line.productId is not None:
+            pid = _parse_id(req_line.productId, "product")
+            target_item = items_by_pid.get(pid)
+        if target_item is None and req_line.sku:
+            target_item = items_by_sku.get(req_line.sku.strip().upper())
+        if target_item is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"ไม่พบรายการสินค้า {req_line.productId or req_line.sku} ในใบส่งสินค้า {do.doc_no}",
+            )
+
+        current_pending = max(0, int(target_item.qty_packs) - int(target_item.delivered_packs or 0))
+        if current_pending <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail=f"สินค้า {target_item.product_name_snapshot} จัดส่งครบตามจำนวนแล้ว ไม่มียอดค้างส่ง",
+            )
+        if req_line.deliverPacks > current_pending:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"จำนวนจัดส่งเพิ่มของ {target_item.product_name_snapshot} ({req_line.deliverPacks} แพ็ค) "
+                    f"เกินยอดค้างส่งคงเหลือ ({current_pending} แพ็ค)"
+                ),
+            )
+
+        prod = session.get(Product, target_item.product_id)
+        if not prod:
+            raise HTTPException(status_code=404, detail=f"ไม่พบสินค้า ID {target_item.product_id} ในคลังสินค้า")
+
+        lot_id = _deduct_fifo_stock(
+            session,
+            prod,
+            req_line.deliverPacks,
+            StockReferenceType.DELIVERY_ORDER,
+            do.doc_no,
+            actor,
+            f"จัดส่งยอดค้างส่งรอบที่ {next_round} ตาม {do.doc_no}",
+        )
+        target_item.delivered_packs = int(target_item.delivered_packs or 0) + req_line.deliverPacks
+        if target_item.product_lot_id is None and lot_id is not None:
+            target_item.product_lot_id = lot_id
+        session.add(target_item)
+
+        round_packs += req_line.deliverPacks
+        round_parts.append(f"{target_item.product_name_snapshot} x {req_line.deliverPacks} แพ็ค")
+
+    total_ordered = sum(int(it.qty_packs) for it in do_items)
+    total_delivered = sum(int(it.delivered_packs or 0) for it in do_items)
+    total_pending = max(0, total_ordered - total_delivered)
+
+    do.stock_deducted = True
+    if total_pending == 0:
+        do.status = DeliveryOrderStatus.DELIVERED
+    else:
+        do.status = DeliveryOrderStatus.PARTIAL_DELIVERED
+    session.add(do)
+
+    ship_dt = payload.shippedDate or date.today()
+    note_txt = (payload.note or "").strip() or (
+        f"จัดส่งรอบที่ {next_round} ครบตามจำนวนสั่งซื้อเรียบร้อยแล้ว"
+        if total_pending == 0
+        else f"จัดส่งยอดค้างส่งรอบที่ {next_round} (ยังค้างส่งอีก {total_pending} แพ็ค)"
+    )
+
+    session.add(
+        DeliveryOrderShipment(
+            delivery_order_id=do.id,
+            round_no=next_round,
+            shipped_date=ship_dt,
+            total_packs=round_packs,
+            items_summary=", ".join(round_parts),
+            note=note_txt,
+            created_by=actor.id if actor else None,
+        )
+    )
+
+    status_label = "จัดส่งแล้ว • รอใบแจ้งหนี้" if total_pending == 0 else "ส่งยังไม่ครบ (ค้างส่ง)"
+    _record_audit(
+        session,
+        actor,
+        module="document",
+        action="DELIVER_BACKORDER",
+        detail=(
+            f"จัดส่งยอดค้างส่งรอบที่ {next_round} สำหรับ {do.doc_no} เพิ่ม {round_packs} แพ็ค "
+            f"(ส่งสะสม {total_delivered}/{total_ordered} แพ็ค • ค้างส่ง {total_pending} แพ็ค)"
+        ),
+        severity=AuditSeverity.SUCCESS if total_pending == 0 else AuditSeverity.INFO,
+        target_table="delivery_orders",
+        target_id=do.doc_no,
+    )
+    session.commit()
+
+    return {
+        "ok": True,
+        "docNo": do.doc_no,
+        "roundNo": next_round,
+        "shippedPacks": round_packs,
+        "statusCode": do.status.value,
+        "status": status_label,
+        "totalOrderedPacks": total_ordered,
+        "totalDeliveredPacks": total_delivered,
+        "totalPendingPacks": total_pending,
+    }
 
 
 # ============================================================================
