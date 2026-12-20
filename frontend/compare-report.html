@@ -225,44 +225,53 @@
            3.4 ยอดสินค้าออก | 3.5 ยอดคงเหลือในเดือนนั้นๆ ที่เลือกมา
            ================================================================ -->
       <div id="report-panel-monthly-stock" class="hidden space-y-6">
-        <section class="msb-card p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1">
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1.5">เลือกเดือนที่ต้องการสรุปยอด</label>
-              <select id="mstk-month" onchange="renderMonthlyStockSummary()" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800">
-                <option value="2026-12" selected>ธันวาคม 2569 (ธ.ค. 2026)</option>
-                <option value="2026-11">พฤศจิกายน 2569 (พ.ย. 2026)</option>
-                <option value="2026-10">ตุลาคม 2569 (ต.ค. 2026)</option>
-                <option value="2026-09">กันยายน 2569 (ก.ย. 2026)</option>
-              </select>
+        <section class="msb-card p-5">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 flex-1">
+              <div>
+                <label for="mstk-scope" class="block text-xs font-medium text-slate-600 mb-1.5">รูปแบบสรุปยอด</label>
+                <select id="mstk-scope" onchange="handleMonthlyStockScopeChange()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">
+                  <option value="DAY" selected>รายวัน (ปฏิทิน)</option>
+                  <option value="MONTH">รายเดือน (เดือน/ปี)</option>
+                  <option value="YEAR">รายปี (ค.ศ.)</option>
+                </select>
+              </div>
+              <div>
+                <label for="mstk-date" id="mstk-period-label" class="block text-xs font-medium text-slate-600 mb-1.5">วันที่ต้องการสรุปยอด (วัน/เดือน/ปี)</label>
+                <input id="mstk-date" type="date" value="2026-12-06" onchange="renderMonthlyStockSummary()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 tabular-nums" />
+                <input id="mstk-month-input" type="month" value="2026-12" onchange="renderMonthlyStockSummary()" class="hidden w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 tabular-nums" />
+                <select id="mstk-year-input" onchange="renderMonthlyStockSummary()" class="hidden w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 tabular-nums">
+                  <option value="2026" selected>ค.ศ. 2026</option>
+                  <option value="2025">ค.ศ. 2025</option>
+                  <option value="2024">ค.ศ. 2024</option>
+                  <option value="2023">ค.ศ. 2023</option>
+                  <option value="2022">ค.ศ. 2022</option>
+                </select>
+              </div>
+              <div>
+                <label for="mstk-category" class="block text-xs font-medium text-slate-600 mb-1.5">หมวดหมู่สินค้า</label>
+                <select id="mstk-category" onchange="renderMonthlyStockSummary()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800">
+                  <option value="ALL">ทุกหมวดหมู่สินค้า</option>
+                </select>
+              </div>
+              <div>
+                <label for="mstk-search" class="block text-xs font-medium text-slate-600 mb-1.5">ค้นหาชื่อสินค้า</label>
+                <input id="mstk-search" type="text" oninput="renderMonthlyStockSummary()" placeholder="พิมพ์ชื่อสินค้าหรือ SKU..."
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-steel-500" />
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1.5">หมวดหมู่สินค้า</label>
-              <select id="mstk-category" onchange="renderMonthlyStockSummary()" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800">
-                <option value="ALL">ทุกหมวดหมู่สินค้า</option>
-                <option value="กระดาษและสมุด">กระดาษและสมุด</option>
-                <option value="อุปกรณ์การเขียน">อุปกรณ์การเขียน</option>
-                <option value="แฟ้มและอุปกรณ์จัดเก็บ">แฟ้มและอุปกรณ์จัดเก็บ</option>
-                <option value="อุปกรณ์สำนักงาน">อุปกรณ์สำนักงาน</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1.5">ค้นหาชื่อสินค้า</label>
-              <input id="mstk-search" type="text" oninput="renderMonthlyStockSummary()" placeholder="พิมพ์ชื่อสินค้าหรือ SKU..."
-                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-steel-500" />
-            </div>
+            <button type="button" onclick="exportMonthlyStockCSV()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs sm:text-sm font-medium shadow-sm transition shrink-0 self-start lg:self-auto">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Export CSV</span>
+            </button>
           </div>
-          <button type="button" onclick="exportMonthlyStockCSV()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs sm:text-sm font-medium shadow-sm transition shrink-0 self-start lg:self-auto">
-            <i data-lucide="download" class="w-4 h-4"></i>
-            <span>Export CSV</span>
-          </button>
         </section>
 
         <!-- Monthly Stock 5-Column Summary Table -->
         <section class="msb-card overflow-hidden">
           <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base font-bold text-slate-800">รายการสรุปยอดสินค้าประจำเดือน (หน่วย: แพ็ค)</h3>
+              <h3 class="text-base font-bold text-slate-800">สรุปยอดสต๊อกภายในคลัง (หน่วย: แพ็ค)</h3>
               <p class="text-xs text-slate-400 mt-0.5" id="mstk-subtitle">แสดงยอดคงเหลือปัจจุบัน ยอดนำเข้า ยอดสินค้าออก และยอดคงเหลือสิ้นเดือนที่เลือก</p>
             </div>
             <span id="mstk-month-badge" class="px-3 py-1 rounded-full bg-steel-50 text-steel-700 border border-steel-200/80 text-xs font-semibold">ธ.ค. 2569</span>
@@ -439,7 +448,7 @@
     const REPORT_TABS = [
       { id: 'monthly-sales', label: '1. สรุปยอดขายประจำเดือน', icon: 'trending-up' },
       { id: 'current-stock', label: '2. สต๊อกปัจจุบัน + ใกล้หมด', icon: 'package-check' },
-      { id: 'monthly-stock', label: '3. สรุปยอดสต็อกประจำเดือน', icon: 'table-2' },
+      { id: 'monthly-stock', label: '3. สรุปยอดสต๊อกภายในคลัง', icon: 'table-2' },
       { id: 'yoy', label: 'เปรียบเทียบยอดขาย (YoY)', icon: 'bar-chart-3' }
     ];
 
@@ -517,7 +526,7 @@
         </div>
       `;
 
-      MSBShell.renderShell('compare', 'รายงานและสรุปยอด (Reports)', 'สรุปยอดขายประจำเดือน สต๊อกปัจจุบัน+ใกล้หมด สรุปยอดสต็อกรายเดือน และเปรียบเทียบ YoY', topbarTabsHtml);
+      MSBShell.renderShell('compare', 'รายงานและสรุปยอด (Reports)', 'สรุปยอดขายประจำเดือน สต๊อกปัจจุบัน+ใกล้หมด สรุปยอดสต๊อกภายในคลัง และเปรียบเทียบยอดขาย', topbarTabsHtml);
       if (!MSBShell.guardPage('compare')) return;
 
       populateReportFilters();
@@ -558,6 +567,14 @@
         yearSel.innerHTML = sortedYears.map((y) => `<option value="${y}">ค.ศ. ${y}</option>`).join('');
         yearSel.value = sortedYears.includes(Number(prevYear)) ? prevYear : String(sortedYears[0]);
       }
+
+      const mstkYearSel = document.getElementById('mstk-year-input');
+      if (mstkYearSel) {
+        const prevMstkY = mstkYearSel.value || '2026';
+        mstkYearSel.innerHTML = sortedYears.map((y) => `<option value="${y}">ค.ศ. ${y}</option>`).join('');
+        mstkYearSel.value = sortedYears.includes(Number(prevMstkY)) ? prevMstkY : String(sortedYears[0]);
+      }
+      syncMonthlyStockScopeUI();
 
       const cmpYearA = document.getElementById('cmp-year-a');
       const cmpYearB = document.getElementById('cmp-year-b');
@@ -607,6 +624,37 @@
     function handleCompareModeChange() {
       syncCompareModeUI();
       refreshCompareReport();
+    }
+
+    function syncMonthlyStockScopeUI() {
+      const scope = document.getElementById('mstk-scope')?.value || 'DAY';
+      const label = document.getElementById('mstk-period-label');
+      const dEl = document.getElementById('mstk-date');
+      const mEl = document.getElementById('mstk-month-input');
+      const yEl = document.getElementById('mstk-year-input');
+      if (!dEl || !mEl || !yEl) return;
+
+      dEl.classList.toggle('hidden', scope !== 'DAY');
+      mEl.classList.toggle('hidden', scope !== 'MONTH');
+      yEl.classList.toggle('hidden', scope !== 'YEAR');
+
+      if (label) {
+        if (scope === 'DAY') {
+          label.textContent = 'วันที่ต้องการสรุปยอด (วัน/เดือน/ปี)';
+          label.setAttribute('for', 'mstk-date');
+        } else if (scope === 'MONTH') {
+          label.textContent = 'เดือนที่ต้องการสรุปยอด (เดือน/ปี)';
+          label.setAttribute('for', 'mstk-month-input');
+        } else {
+          label.textContent = 'ปีที่ต้องการสรุปยอด (ค.ศ.)';
+          label.setAttribute('for', 'mstk-year-input');
+        }
+      }
+    }
+
+    function handleMonthlyStockScopeChange() {
+      syncMonthlyStockScopeUI();
+      renderMonthlyStockSummary();
     }
 
     function switchReportTab(tabId) {
@@ -894,20 +942,82 @@
     }
 
     // =========================================================================
-    // REPORT 3: รายการสรุปยอดในเดือนนั้นๆ (5 COLUMNS)
-    // 1. ชื่อสินค้า | 2. ยอดคงเหลือปัจจุบัน | 3. ยอดนำเข้า | 4. ยอดสินค้าออก | 5. ยอดคงเหลือในเดือนนั้นๆ ที่เลือกมา
+    // REPORT 3: รายการสรุปยอดสต็อก (5 COLUMNS — ปฏิทินเลือก วัน/เดือน/ปี, รายเดือน, รายปี)
+    // 1. ชื่อสินค้า | 2. ยอดคงเหลือปัจจุบัน | 3. ยอดนำเข้า | 4. ยอดสินค้าออก | 5. ยอดคงเหลือในช่วงเวลาที่เลือก
     // =========================================================================
+    function getStockSummaryPeriod() {
+      const scope = document.getElementById('mstk-scope')?.value || 'DAY';
+      if (scope === 'DAY') {
+        const raw = document.getElementById('mstk-date')?.value || '2026-12-06';
+        const [yStr, mStr, dStr] = raw.split('-');
+        return {
+          scope,
+          raw,
+          yearVal: parseInt(yStr, 10) || 2026,
+          mNum: parseInt(mStr, 10) || 12,
+          dNum: parseInt(dStr, 10) || 1,
+          isFullYear: false,
+          isSingleDay: true
+        };
+      }
+      if (scope === 'MONTH') {
+        const raw = document.getElementById('mstk-month-input')?.value || '2026-12';
+        const [yStr, mStr] = raw.split('-');
+        return {
+          scope,
+          raw,
+          yearVal: parseInt(yStr, 10) || 2026,
+          mNum: parseInt(mStr, 10) || 12,
+          dNum: 0,
+          isFullYear: false,
+          isSingleDay: false
+        };
+      }
+      const y = parseInt(document.getElementById('mstk-year-input')?.value, 10) || 2026;
+      return {
+        scope: 'YEAR',
+        raw: String(y),
+        yearVal: y,
+        mNum: 0,
+        dNum: 0,
+        isFullYear: true,
+        isSingleDay: false
+      };
+    }
+
     function renderMonthlyStockSummary() {
       const state = MSBStore.loadState();
-      const ym = document.getElementById('mstk-month').value;
+      const { yearVal, mNum, dNum, isFullYear, isSingleDay } = getStockSummaryPeriod();
       const cat = document.getElementById('mstk-category').value;
       const q = (document.getElementById('mstk-search').value || '').trim().toLowerCase();
-      const mLabel = MONTH_LABELS[ym] || ym;
-      const cfg = MONTHLY_STOCK_BASE[ym] || { inMul: 1.0, outMul: 1.0, endOffset: 0 };
 
-      document.getElementById('mstk-month-badge').textContent = mLabel;
-      document.getElementById('mstk-col5-header').textContent = `ยอดคงเหลือในเดือน ${mLabel}`;
-      document.getElementById('mstk-subtitle').textContent = `สรุปความเคลื่อนไหวสินค้าประจำเดือน ${mLabel} (หน่วย: แพ็ค)`;
+      const datePrefix = isFullYear
+        ? `${yearVal}-`
+        : isSingleDay
+        ? `${yearVal}-${String(mNum).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`
+        : `${yearVal}-${String(mNum).padStart(2, '0')}-`;
+
+      const periodBadge = isFullYear
+        ? `ทั้งปี ${yearVal}`
+        : isSingleDay
+        ? `${dNum} ${THAI_MONTH_SHORT[mNum]} ${yearVal}`
+        : `${THAI_MONTH_SHORT[mNum]} ${yearVal}`;
+
+      const col5Label = isFullYear
+        ? `ยอดคงเหลือสิ้นปี ${yearVal}`
+        : isSingleDay
+        ? `ยอดคงเหลือ ณ ${dNum} ${THAI_MONTH_SHORT[mNum]} ${yearVal}`
+        : `ยอดคงเหลือในเดือน ${THAI_MONTH_SHORT[mNum]} ${yearVal}`;
+
+      const subText = isFullYear
+        ? `สรุปความเคลื่อนไหวสินค้าประจำปี ค.ศ. ${yearVal} (หน่วย: แพ็ค)`
+        : isSingleDay
+        ? `สรุปความเคลื่อนไหวสินค้ารายวัน วันที่ ${dNum} ${THAI_MONTH_FULL[mNum]} ค.ศ. ${yearVal} (หน่วย: แพ็ค)`
+        : `สรุปความเคลื่อนไหวสินค้าประจำเดือน ${THAI_MONTH_FULL[mNum]} ค.ศ. ${yearVal} (หน่วย: แพ็ค)`;
+
+      document.getElementById('mstk-month-badge').textContent = periodBadge;
+      document.getElementById('mstk-col5-header').textContent = col5Label;
+      document.getElementById('mstk-subtitle').textContent = subText;
 
       const filtered = state.products.filter((p) => {
         const matchCat = cat === 'ALL' || p.category === cat;
@@ -915,21 +1025,48 @@
         return matchCat && matchQ;
       });
 
+      const yearFactor = yearVal === 2026 ? 1.0 : yearVal === 2025 ? 0.9 : YEAR_HISTORICAL_FACTOR[yearVal] || 0.8;
+      const ymKey = !isFullYear ? `${yearVal}-${String(mNum).padStart(2, '0')}` : '';
+      const cfg = MONTHLY_STOCK_BASE[ymKey] || {
+        inMul: 0.9 + ((mNum || 6) % 4) * 0.1,
+        outMul: 0.88 + ((mNum || 5) % 4) * 0.09,
+        endOffset: ((yearVal + mNum) % 9) - 4
+      };
+      const daysInMonth = isFullYear ? 365 : new Date(yearVal, mNum, 0).getDate();
+      const isCurrentMonth = yearVal === 2026 && mNum === 12 && !isSingleDay;
+
       latestMonthlyStockRows = filtered.map((p, idx) => {
-        // Compute live IN/OUT from stockMovements for current month or realistic monthly movement for past months
-        const movIn = state.stockMovements
-          .filter((m) => m.sku === p.sku && m.type === 'IN')
+        const movIn = (state.stockMovements || [])
+          .filter((m) => m.sku === p.sku && m.type === 'IN' && String(m.date || '').startsWith(datePrefix))
           .reduce((s, m) => s + Math.abs(Number(m.packs) || 0), 0);
-        const movOut = state.stockMovements
-          .filter((m) => m.sku === p.sku && m.type === 'OUT')
+        const movOut = (state.stockMovements || [])
+          .filter((m) => m.sku === p.sku && m.type === 'OUT' && String(m.date || '').startsWith(datePrefix))
           .reduce((s, m) => s + Math.abs(Number(m.packs) || 0), 0);
 
-        const baseIn = Math.max(15, Math.round((p.reorderPacks * 2 + (idx + 1) * 4) * cfg.inMul));
-        const baseOut = Math.max(8, Math.round((p.reorderPacks * 1.4 + (idx + 1) * 3) * cfg.outMul));
+        const monthlyIn = Math.max(12, Math.round((p.reorderPacks * 2 + (idx + 1) * 4) * cfg.inMul * yearFactor));
+        const monthlyOut = Math.max(6, Math.round((p.reorderPacks * 1.4 + (idx + 1) * 3) * cfg.outMul * yearFactor));
 
-        const qtyIn = ym === '2026-12' ? baseIn + movIn : baseIn;
-        const qtyOut = ym === '2026-12' ? baseOut + movOut : baseOut;
-        const monthEndBalance = ym === '2026-12' ? p.stockPacks : Math.max(0, p.stockPacks + cfg.endOffset + (qtyIn - qtyOut));
+        let qtyIn = 0;
+        let qtyOut = 0;
+        let periodEndBalance = p.stockPacks;
+
+        if (isFullYear) {
+          qtyIn = Math.round(monthlyIn * 11.4) + movIn;
+          qtyOut = Math.round(monthlyOut * 11.2) + movOut;
+          periodEndBalance = yearVal === 2026 ? p.stockPacks : Math.max(0, Math.round(p.stockPacks * yearFactor + cfg.endOffset));
+        } else if (isSingleDay) {
+          const daySeed = (dNum * 5 + idx * 3 + mNum) % 7;
+          const baseDayIn = daySeed < 2 ? Math.max(2, Math.round((monthlyIn / daysInMonth) * 2.5)) : 0;
+          const baseDayOut = Math.max(1, Math.round((monthlyOut / daysInMonth) * (0.7 + (daySeed % 4) * 0.35)));
+          qtyIn = baseDayIn + movIn;
+          qtyOut = baseDayOut + movOut;
+          const dayShift = Math.round(((daysInMonth - dNum) / daysInMonth) * (monthlyOut - monthlyIn) * 0.4);
+          periodEndBalance = Math.max(0, p.stockPacks + cfg.endOffset + dayShift + (qtyIn - qtyOut));
+        } else {
+          qtyIn = isCurrentMonth ? monthlyIn + movIn : monthlyIn;
+          qtyOut = isCurrentMonth ? monthlyOut + movOut : monthlyOut;
+          periodEndBalance = isCurrentMonth ? p.stockPacks : Math.max(0, p.stockPacks + cfg.endOffset + Math.round((qtyIn - qtyOut) * 0.4));
+        }
 
         return {
           sku: p.sku,
@@ -938,7 +1075,7 @@
           currentStock: p.stockPacks,
           qtyIn,
           qtyOut,
-          monthEndBalance
+          monthEndBalance: periodEndBalance
         };
       });
 
@@ -983,13 +1120,13 @@
     }
 
     function exportMonthlyStockCSV() {
-      const ym = document.getElementById('mstk-month').value;
-      const mLabel = MONTH_LABELS[ym] || ym;
-      const lines = [['ชื่อสินค้า', 'ยอดคงเหลือปัจจุบัน_แพ็ค', 'ยอดนำเข้า_แพ็ค', 'ยอดสินค้าออก_แพ็ค', `ยอดคงเหลือเดือน_${mLabel}_แพ็ค`].join(',')];
+      const { raw } = getStockSummaryPeriod();
+      const col5 = document.getElementById('mstk-col5-header')?.textContent || `ยอดคงเหลือ_${raw}`;
+      const lines = [['ชื่อสินค้า', 'ยอดคงเหลือปัจจุบัน_แพ็ค', 'ยอดนำเข้า_แพ็ค', 'ยอดสินค้าออก_แพ็ค', `${col5}_แพ็ค`].join(',')];
       latestMonthlyStockRows.forEach((r) => {
         lines.push([`"${r.name}"`, r.currentStock, r.qtyIn, r.qtyOut, r.monthEndBalance].join(','));
       });
-      downloadCSV(lines.join('\n'), `MSB_Monthly_Stock_Summary_${ym}.csv`);
+      downloadCSV(lines.join('\n'), `MSB_Stock_Summary_${raw}.csv`);
     }
 
     // =========================================================================
