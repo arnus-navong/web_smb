@@ -10,11 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/tailwind.css?v=20261219" />
+  <link rel="stylesheet" href="assets/tailwind.css?v=20261220" />
   <link rel="stylesheet" href="assets/msb-theme.css" />
   <script src="assets/lucide.min.js"></script>
-  <script src="assets/msb-store.js?v=20261219"></script>
-  <script src="assets/msb-shell.js?v=20261219"></script>
+  <script src="assets/msb-store.js?v=20261220"></script>
+  <script src="assets/msb-shell.js?v=20261220"></script>
 </head>
 <body class="min-h-screen flex bg-[#F8FAFC]">
   <div id="msb-sidebar-slot"></div>
@@ -89,6 +89,10 @@
 
           <!-- Action Buttons -->
           <div class="flex flex-wrap items-center gap-2" id="stock-action-bar">
+            <button id="btn-manage-categories" type="button" onclick="openCategoryModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-steel-200 bg-white hover:bg-steel-50 text-navy-900 text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="folder-plus" class="w-4 h-4 text-steel-600"></i>
+              <span>จัดการหมวดหมู่</span>
+            </button>
             <button id="btn-add-product" type="button" onclick="openProductModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold shadow-sm transition">
               <i data-lucide="plus" class="w-4 h-4 text-steel-300"></i>
               <span>เพิ่มสินค้าใหม่ (ระบุ Lot)</span>
@@ -196,12 +200,11 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-navy-900 mb-1">หมวดหมู่</label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="pm-category" class="block text-xs font-semibold text-navy-900">หมวดหมู่</label>
+              <button type="button" onclick="toggleQuickCategoryBox()" class="text-[11px] font-semibold text-steel-600 hover:text-navy-900 transition">+ เพิ่มหมวด</button>
+            </div>
             <select id="pm-category" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm bg-white focus:outline-none">
-              <option>อุปกรณ์การเขียน</option>
-              <option>กระดาษและสมุด</option>
-              <option>แฟ้มและอุปกรณ์จัดเก็บ</option>
-              <option>อุปกรณ์สำนักงาน</option>
             </select>
           </div>
           <div>
@@ -211,6 +214,18 @@
           <div>
             <label class="block text-xs font-semibold text-navy-900 mb-1">หน่วยย่อย *</label>
             <input id="pm-unitname" required value="ชิ้น" placeholder="ด้าม / เล่ม / กล่อง" class="w-full rounded-xl border border-[#CEDBE8] px-3 py-2 text-sm focus:outline-none" />
+          </div>
+        </div>
+        <!-- Inline Quick Add Category inside Add/Edit Product Modal -->
+        <div id="pm-quick-cat-box" class="hidden p-3 rounded-xl bg-steel-50 border border-steel-200 space-y-2">
+          <div class="text-xs font-semibold text-navy-900">เพิ่มหมวดหมู่สินค้าใหม่</div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="pm-quick-cat-name" type="text" placeholder="ระบุชื่อหมวดหมู่ใหม่ เช่น อุปกรณ์ศิลปะ, หมึกพิมพ์..."
+              class="flex-1 rounded-xl border border-[#CEDBE8] bg-white px-3 py-2 text-sm text-navy-900 focus:outline-none focus:border-steel-600" />
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="pm-quick-cat-save" onclick="handleQuickAddCategory()" class="px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold transition">เพิ่มเลย</button>
+              <button type="button" onclick="toggleQuickCategoryBox(false)" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition">ปิด</button>
+            </div>
           </div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -236,6 +251,54 @@
           <button type="submit" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold shadow-sm">บันทึกข้อมูลสินค้า</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Manage Categories Modal -->
+  <div id="category-modal" class="hidden fixed inset-0 z-[80] bg-navy-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="msb-animate-in bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-steel-200">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">จัดการหมวดหมู่สินค้า</h3>
+          <p class="text-[11px] text-steel-200 mt-0.5">เพิ่มหมวดหมู่สินค้าใหม่เพื่อใช้เลือกตอนเพิ่มสินค้าและกรองคลัง</p>
+        </div>
+        <button type="button" onclick="closeCategoryModal()" class="p-1 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <form onsubmit="handleAddCategorySubmit(event)" class="p-4 rounded-xl bg-steel-50 border border-steel-200 space-y-3">
+          <div class="text-xs font-bold text-navy-900">เพิ่มหมวดหมู่สินค้าใหม่</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="cat-new-name" class="block text-xs font-semibold text-navy-900 mb-1">ชื่อหมวดหมู่ *</label>
+              <input id="cat-new-name" type="text" required placeholder="เช่น อุปกรณ์ศิลปะ, หมึกพิมพ์"
+                class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2 text-sm text-navy-900 focus:outline-none focus:border-steel-600" />
+            </div>
+            <div>
+              <label for="cat-new-desc" class="block text-xs font-semibold text-navy-900 mb-1">คำอธิบายย่อ (ถ้ามี)</label>
+              <input id="cat-new-desc" type="text" placeholder="เช่น สีน้ำ พู่กัน กระดาษวาดเขียน"
+                class="w-full rounded-xl border border-[#CEDBE8] bg-white px-3 py-2 text-sm text-navy-900 focus:outline-none focus:border-steel-600" />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" id="cat-submit-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>เพิ่มหมวดหมู่</span>
+            </button>
+          </div>
+        </form>
+
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="text-xs font-bold text-slate-600">หมวดหมู่ทั้งหมดในระบบ</h4>
+            <span id="cat-total-count" class="text-[11px] font-semibold text-steel-700 bg-steel-50 px-2.5 py-0.5 rounded-full border border-steel-200">0 หมวดหมู่</span>
+          </div>
+          <div id="cat-list-container" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white"></div>
+        </div>
+
+        <div class="flex justify-end pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeCategoryModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">ปิดหน้าต่าง</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -302,10 +365,157 @@
         }
       }
 
+      populateCategorySelects();
       renderRoleBanner();
       renderKPIs();
       renderInventoryTable();
       renderMovementsTable();
+    }
+
+    function populateCategorySelects(preferredModalValue) {
+      const state = MSBStore.loadState();
+      const cats = state.categories || [];
+      const filterSel = document.getElementById('stock-category-filter');
+      const modalSel = document.getElementById('pm-category');
+
+      if (filterSel) {
+        const prevFilter = filterSel.value || 'ALL';
+        filterSel.innerHTML =
+          '<option value="ALL">ทุกหมวดหมู่สินค้าเครื่องเขียน</option>' +
+          cats.map((c) => `<option value="${c.name.replace(/"/g, '&quot;')}">${c.name}</option>`).join('');
+        filterSel.value = cats.some((c) => c.name === prevFilter) ? prevFilter : 'ALL';
+      }
+
+      if (modalSel) {
+        const prevModal = preferredModalValue !== undefined ? preferredModalValue : modalSel.value;
+        modalSel.innerHTML = cats
+          .map((c) => `<option value="${c.name.replace(/"/g, '&quot;')}">${c.name}</option>`)
+          .join('');
+        if (prevModal && cats.some((c) => c.name === prevModal)) {
+          modalSel.value = prevModal;
+        }
+      }
+    }
+
+    function openCategoryModal() {
+      if (!MSBStore.hasPermission('canEditStock')) {
+        MSBShell.showToast('บทบาทปัจจุบันไม่มีสิทธิ์จัดการหมวดหมู่สินค้า (เฉพาะ Admin / Store)', 'warning');
+        return;
+      }
+      document.getElementById('cat-new-name').value = '';
+      document.getElementById('cat-new-desc').value = '';
+      renderCategoryList();
+      document.getElementById('category-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCategoryModal() {
+      document.getElementById('category-modal').classList.add('hidden');
+    }
+
+    function renderCategoryList() {
+      const state = MSBStore.loadState();
+      const cats = state.categories || [];
+      const countEl = document.getElementById('cat-total-count');
+      const listEl = document.getElementById('cat-list-container');
+      if (countEl) countEl.textContent = `${cats.length} หมวดหมู่`;
+      if (!listEl) return;
+
+      if (cats.length === 0) {
+        listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">ยังไม่มีหมวดหมู่สินค้า</div>';
+        return;
+      }
+
+      listEl.innerHTML = cats
+        .map((c) => {
+          const prodCount = (state.products || []).filter((p) => p.category === c.name).length;
+          return `
+            <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-navy-900 truncate">${c.name}</span>
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-mono text-slate-500">${c.code || '-'}</span>
+                </div>
+                ${c.description ? `<div class="text-xs text-slate-400 mt-0.5 truncate">${c.description}</div>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-semibold text-steel-700 bg-steel-50 border border-steel-200 px-2.5 py-0.5 rounded-full">${prodCount} สินค้า</span>
+                ${
+                  prodCount === 0
+                    ? `<button type="button" onclick="handleDeleteCategory('${c.id}', '${c.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">ลบ</button>`
+                    : `<span class="text-[11px] text-slate-400 px-1" title="มีสินค้าอยู่ในหมวดนี้จึงลบไม่ได้">ใช้งานอยู่</span>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function handleAddCategorySubmit(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('cat-new-name');
+      const descInput = document.getElementById('cat-new-desc');
+      const btn = document.getElementById('cat-submit-btn');
+      if (btn) btn.disabled = true;
+
+      const res = await MSBStore.addCategory(nameInput.value.trim(), descInput.value.trim());
+      if (btn) btn.disabled = false;
+
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      nameInput.value = '';
+      descInput.value = '';
+      populateCategorySelects();
+      renderCategoryList();
+      MSBShell.showToast(`เพิ่มหมวดหมู่ "${res.category.name}" เรียบร้อยแล้ว`, 'success');
+    }
+
+    async function handleDeleteCategory(catId, catName) {
+      if (!confirm(`ยืนยันลบหมวดหมู่ "${catName}" ออกจากระบบหรือไม่?`)) return;
+      const res = await MSBStore.deleteCategory(catId);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      populateCategorySelects();
+      renderCategoryList();
+      MSBShell.showToast(`ลบหมวดหมู่ "${catName}" เรียบร้อยแล้ว`, 'warning');
+    }
+
+    function toggleQuickCategoryBox(forceState) {
+      const box = document.getElementById('pm-quick-cat-box');
+      const input = document.getElementById('pm-quick-cat-name');
+      if (!box) return;
+      const shouldShow = forceState !== undefined ? Boolean(forceState) : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !shouldShow);
+      if (shouldShow && input) {
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    async function handleQuickAddCategory() {
+      const input = document.getElementById('pm-quick-cat-name');
+      const btn = document.getElementById('pm-quick-cat-save');
+      const name = (input?.value || '').trim();
+      if (!name) {
+        MSBShell.showToast('กรุณาระบุชื่อหมวดหมู่ใหม่', 'warning');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      const res = await MSBStore.addCategory(name, '');
+      if (btn) btn.disabled = false;
+
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      populateCategorySelects(res.category.name);
+      toggleQuickCategoryBox(false);
+      MSBShell.showToast(`เพิ่มและเลือกหมวดหมู่ "${res.category.name}" แล้ว`, 'success');
     }
 
     function renderRoleBanner() {
@@ -518,12 +728,16 @@
       }
       const state = MSBStore.loadState();
       const p = productId ? state.products.find((item) => item.id === productId) : null;
+      populateCategorySelects(p ? p.category : undefined);
+      toggleQuickCategoryBox(false);
       document.getElementById('product-modal-title').textContent = p ? 'แก้ไขข้อมูลสินค้า' : 'เพิ่มสินค้าเครื่องเขียนใหม่ (ระบุ Lot)';
       document.getElementById('pm-id').value = p ? p.id : '';
       document.getElementById('pm-sku').value = p ? p.sku : `STN-NEW-${String(state.products.length + 1).padStart(3, '0')}`;
       document.getElementById('pm-lot').value = p ? p.lot : 'LOT-202611-N1';
       document.getElementById('pm-name').value = p ? p.name : '';
-      document.getElementById('pm-category').value = p ? p.category : 'อุปกรณ์การเขียน';
+      if (p && p.category) {
+        document.getElementById('pm-category').value = p.category;
+      }
       document.getElementById('pm-units').value = p ? p.unitsPerPack : 12;
       document.getElementById('pm-unitname').value = p ? p.unitName : 'ชิ้น';
       document.getElementById('pm-stock').value = p ? p.stockPacks : 25;
@@ -601,11 +815,166 @@
       }
       closeRestockModal();
       MSBShell.showToast(`ปรับยอดสต็อก ${res.product.name} (${delta > 0 ? '+' + delta : delta} แพ็ค) เรียบร้อย`, 'success');
+      populateCategorySelects();
       renderRoleBanner();
       renderKPIs();
       renderInventoryTable();
       renderMovementsTable();
     }
+
+    function populateCategorySelects(preferredModalValue) {
+      const state = MSBStore.loadState();
+      const cats = state.categories || [];
+      const filterSel = document.getElementById('stock-category-filter');
+      const modalSel = document.getElementById('pm-category');
+
+      if (filterSel) {
+        const prevFilter = filterSel.value || 'ALL';
+        filterSel.innerHTML =
+          '<option value="ALL">ทุกหมวดหมู่สินค้าเครื่องเขียน</option>' +
+          cats.map((c) => `<option value="${c.name.replace(/"/g, '&quot;')}">${c.name}</option>`).join('');
+        filterSel.value = cats.some((c) => c.name === prevFilter) ? prevFilter : 'ALL';
+      }
+
+      if (modalSel) {
+        const prevModal = preferredModalValue !== undefined ? preferredModalValue : modalSel.value;
+        modalSel.innerHTML = cats
+          .map((c) => `<option value="${c.name.replace(/"/g, '&quot;')}">${c.name}</option>`)
+          .join('');
+        if (prevModal && cats.some((c) => c.name === prevModal)) {
+          modalSel.value = prevModal;
+        }
+      }
+    }
+
+    function openCategoryModal() {
+      if (!MSBStore.hasPermission('canEditStock')) {
+        MSBShell.showToast('บทบาทปัจจุบันไม่มีสิทธิ์จัดการหมวดหมู่สินค้า (เฉพาะ Admin / Store)', 'warning');
+        return;
+      }
+      document.getElementById('cat-new-name').value = '';
+      document.getElementById('cat-new-desc').value = '';
+      renderCategoryList();
+      document.getElementById('category-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCategoryModal() {
+      document.getElementById('category-modal').classList.add('hidden');
+    }
+
+    function renderCategoryList() {
+      const state = MSBStore.loadState();
+      const cats = state.categories || [];
+      const countEl = document.getElementById('cat-total-count');
+      const listEl = document.getElementById('cat-list-container');
+      if (countEl) countEl.textContent = `${cats.length} หมวดหมู่`;
+      if (!listEl) return;
+
+      if (cats.length === 0) {
+        listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">ยังไม่มีหมวดหมู่สินค้า</div>';
+        return;
+      }
+
+      listEl.innerHTML = cats
+        .map((c) => {
+          const prodCount = (state.products || []).filter((p) => p.category === c.name).length;
+          return `
+            <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-navy-900 truncate">${c.name}</span>
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-mono text-slate-500">${c.code || '-'}</span>
+                </div>
+                ${c.description ? `<div class="text-xs text-slate-400 mt-0.5 truncate">${c.description}</div>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-semibold text-steel-700 bg-steel-50 border border-steel-200 px-2.5 py-0.5 rounded-full">${prodCount} สินค้า</span>
+                ${
+                  prodCount === 0
+                    ? `<button type="button" onclick="handleDeleteCategory('${c.id}', '${c.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">ลบ</button>`
+                    : `<span class="text-[11px] text-slate-400 px-1" title="มีสินค้าอยู่ในหมวดนี้จึงลบไม่ได้">ใช้งานอยู่</span>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function handleAddCategorySubmit(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('cat-new-name');
+      const descInput = document.getElementById('cat-new-desc');
+      const btn = document.getElementById('cat-submit-btn');
+      if (btn) btn.disabled = true;
+
+      const res = await MSBStore.addCategory(nameInput.value.trim(), descInput.value.trim());
+      if (btn) btn.disabled = false;
+
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      nameInput.value = '';
+      descInput.value = '';
+      populateCategorySelects();
+      renderCategoryList();
+      MSBShell.showToast(`เพิ่มหมวดหมู่ "${res.category.name}" เรียบร้อยแล้ว`, 'success');
+    }
+
+    async function handleDeleteCategory(catId, catName) {
+      if (!confirm(`ยืนยันลบหมวดหมู่ "${catName}" ออกจากระบบหรือไม่?`)) return;
+      const res = await MSBStore.deleteCategory(catId);
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      populateCategorySelects();
+      renderCategoryList();
+      MSBShell.showToast(`ลบหมวดหมู่ "${catName}" เรียบร้อยแล้ว`, 'warning');
+    }
+
+    function toggleQuickCategoryBox(forceState) {
+      const box = document.getElementById('pm-quick-cat-box');
+      const input = document.getElementById('pm-quick-cat-name');
+      if (!box) return;
+      const shouldShow = forceState !== undefined ? Boolean(forceState) : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !shouldShow);
+      if (shouldShow && input) {
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    async function handleQuickAddCategory() {
+      const input = document.getElementById('pm-quick-cat-name');
+      const btn = document.getElementById('pm-quick-cat-save');
+      const name = (input?.value || '').trim();
+      if (!name) {
+        MSBShell.showToast('กรุณาระบุชื่อหมวดหมู่ใหม่', 'warning');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      const res = await MSBStore.addCategory(name, '');
+      if (btn) btn.disabled = false;
+
+      if (!res.ok) {
+        MSBShell.showToast(res.error, 'error');
+        return;
+      }
+      populateCategorySelects(res.category.name);
+      toggleQuickCategoryBox(false);
+      MSBShell.showToast(`เพิ่มและเลือกหมวดหมู่ "${res.category.name}" แล้ว`, 'success');
+    }
+
+    window.addEventListener('msb:synced', () => {
+      populateCategorySelects();
+      renderRoleBanner();
+      renderKPIs();
+      renderInventoryTable();
+      renderMovementsTable();
+    });
 
     initStockPage();
   </script>

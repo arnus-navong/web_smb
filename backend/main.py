@@ -501,6 +501,12 @@ class PasswordResetRequest(BaseModel):
     new_password: str = PydanticField(min_length=6, max_length=128)
 
 
+class CategoryCreateRequest(BaseModel):
+    name: str = PydanticField(min_length=1, max_length=120)
+    code: Optional[str] = PydanticField(default=None, max_length=30)
+    description: Optional[str] = PydanticField(default=None, max_length=255)
+
+
 class ProductSaveRequest(BaseModel):
     sku: str
     barcode: Optional[str] = None
@@ -600,8 +606,9 @@ def health_check(session: Session = Depends(get_session)):
 
 @app.get("/api/v1/state", tags=["System"])
 def get_ui_state(session: Session = Depends(get_session)):
-    """Return full synchronized snapshot from XAMPP MariaDB for MSB frontend pages."""
-    categories = {c.id: c.name for c in session.exec(select(Category)).all()}
+    """Return full synchronized snapshot from MySQL for MSB frontend pages."""
+    category_rows = session.exec(select(Category).where(Category.is_active == True).order_by(Category.id)).all()  # noqa: E712
+    categories = {c.id: c.name for c in category_rows}
     products = session.exec(select(Product).order_by(Product.id)).all()
     lots = session.exec(select(ProductLot).order_by(desc(ProductLot.received_date), desc(ProductLot.id))).all()
     latest_lot_by_product: Dict[int, ProductLot] = {}
@@ -619,7 +626,16 @@ def get_ui_state(session: Session = Depends(get_session)):
     backups = session.exec(select(SystemBackup).order_by(desc(SystemBackup.created_at), desc(SystemBackup.id))).all()
 
     return {
-        "source": "xampp_mariadb",
+        "source": "mysql_db",
+        "categories": [
+            {
+                "id": c.id,
+                "code": c.code,
+                "name": c.name,
+                "description": c.description or "",
+            }
+            for c in category_rows
+        ],
         "products": [
             _serialize_product_ui(p, categories.get(p.category_id, "อุปกรณ์สำนักงาน"), latest_lot_by_product.get(p.id))
             for p in products
@@ -1001,9 +1017,122 @@ def delete_user(
 # ============================================================================
 
 
+def _next_category_code(session: Session) -> str:
+    existing_codes = {c.code for c in session.exec(select(Category)).all()}
+    n = len(existing_codes) + 1
+    while f"CAT-{n:03d}" in existing_codes:
+        n += 1
+    return f"CAT-{n:03d}"
+
+
 @app.get("/api/v1/categories", tags=["Inventory"])
 def list_categories(session: Session = Depends(get_session)):
-    return session.exec(select(Category).where(Category.is_active == True).order_by(Category.id)).all()  # noqa: E712
+    rows = session.exec(select(Category).where(Category.is_active == True).order_by(Category.id)).all()  # noqa: E712
+    return [
+        {"id": c.id, "code": c.code, "name": c.name, "description": c.description or "", "is_active": c.is_active}
+        for c in rows
+    ]
+
+
+@app.post("/api/v1/categories", tags=["Inventory"], status_code=status.HTTP_201_CREATED)
+def create_category(
+    payload: CategoryCreateRequest,
+    x_actor_email: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    actor = _resolve_actor(session, x_actor_email)
+    clean_name = payload.name.strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="กรุณาระบุชื่อหมวดหมู่สินค้า")
+
+    existing = session.exec(select(Category).where(Category.name == clean_name)).first()
+    if existing:
+        if not existing.is_active:
+            existing.is_active = True
+            if payload.description is not None:
+                existing.description = payload.description.strip() or None
+            session.add(existing)
+            session.commit()
+            session.refresh(existing)
+            return {
+                "ok": True,
+                "category": {
+                    "id": existing.id,
+                    "code": existing.code,
+                    "name": existing.name,
+                    "description": existing.description or "",
+                },
+            }
+        raise HTTPException(status_code=409, detail=f"หมวดหมู่ \"{clean_name}\" มีอยู่ในระบบแล้ว")
+
+    clean_code = (payload.code or "").strip().upper() or _next_category_code(session)
+    if session.exec(select(Category).where(Category.code == clean_code)).first():
+        clean_code = _next_category_code(session)
+
+    cat = Category(
+        code=clean_code,
+        name=clean_name,
+        description=(payload.description or "").strip() or None,
+        is_active=True,
+    )
+    session.add(cat)
+    session.flush()
+    _record_audit(
+        session,
+        actor,
+        module="inventory",
+        action="ADD_CATEGORY",
+        detail=f"เพิ่มหมวดหมู่สินค้าใหม่ \"{cat.name}\" ({cat.code})",
+        severity=AuditSeverity.SUCCESS,
+        target_table="categories",
+        target_id=str(cat.id),
+    )
+    session.commit()
+    session.refresh(cat)
+    return {
+        "ok": True,
+        "category": {
+            "id": cat.id,
+            "code": cat.code,
+            "name": cat.name,
+            "description": cat.description or "",
+        },
+    }
+
+
+@app.delete("/api/v1/categories/{category_id}", tags=["Inventory"])
+def delete_category(
+    category_id: str,
+    x_actor_email: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    cid = _parse_id(category_id, "category")
+    cat = session.get(Category, cid)
+    if not cat:
+        raise HTTPException(status_code=404, detail="ไม่พบหมวดหมู่สินค้า")
+
+    linked_products = session.exec(select(Product).where(Product.category_id == cid)).all()
+    if linked_products:
+        raise HTTPException(
+            status_code=400,
+            detail=f"ไม่สามารถลบหมวดหมู่ \"{cat.name}\" ได้ เนื่องจากยังมีสินค้าอยู่ในหมวดนี้ {len(linked_products)} รายการ",
+        )
+
+    actor = _resolve_actor(session, x_actor_email)
+    cat_name = cat.name
+    session.delete(cat)
+    _record_audit(
+        session,
+        actor,
+        module="inventory",
+        action="DELETE_CATEGORY",
+        detail=f"ลบหมวดหมู่สินค้า \"{cat_name}\"",
+        severity=AuditSeverity.WARNING,
+        target_table="categories",
+        target_id=str(cid),
+    )
+    session.commit()
+    return {"ok": True, "deleted_id": cid, "message": f"ลบหมวดหมู่ \"{cat_name}\" เรียบร้อยแล้ว"}
 
 
 @app.get("/api/v1/products", tags=["Inventory"])
@@ -1047,7 +1176,12 @@ def create_product(
     if payload.category_id:
         cat = session.get(Category, payload.category_id)
     if not cat and payload.category:
-        cat = session.exec(select(Category).where(Category.name == payload.category.strip())).first()
+        cat_name = payload.category.strip()
+        cat = session.exec(select(Category).where(Category.name == cat_name)).first()
+        if not cat and cat_name:
+            cat = Category(code=_next_category_code(session), name=cat_name, is_active=True)
+            session.add(cat)
+            session.flush()
     if not cat:
         cat = session.exec(select(Category).order_by(Category.id).limit(1)).first()
     if not cat:

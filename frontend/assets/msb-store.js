@@ -59,6 +59,7 @@
     const server = res.data;
     const merged = hydrateState({
       ...current,
+      categories: Array.isArray(server.categories) ? server.categories : current.categories,
       products: Array.isArray(server.products) ? server.products : current.products,
       customers: Array.isArray(server.customers) ? server.customers : current.customers,
       bills: Array.isArray(server.bills) ? server.bills : current.bills,
@@ -320,6 +321,12 @@
   function getDefaultState() {
     return {
       currentUser: ROLES.admin,
+      categories: [
+        { id: 1, code: 'CAT-WRT', name: 'อุปกรณ์การเขียน', description: 'ปากกาลูกลื่น ปากกาไวท์บอร์ด ปากกาเน้นข้อความ และดินสอ' },
+        { id: 2, code: 'CAT-PPR', name: 'กระดาษและสมุด', description: 'กระดาษถ่ายเอกสาร A4 สมุดปกอ่อน และกระดาษโน้ต' },
+        { id: 3, code: 'CAT-FLD', name: 'แฟ้มและอุปกรณ์จัดเก็บ', description: 'แฟ้มสันกว้าง ซองเอกสาร และกล่องจัดเก็บเอกสาร' },
+        { id: 4, code: 'CAT-OFF', name: 'อุปกรณ์สำนักงาน', description: 'ลวดเย็บกระดาษ เทปใส กาว และอุปกรณ์โต๊ะทำงาน' }
+      ],
       products: [
         {
           id: 'P001',
@@ -772,6 +779,29 @@
         status: (u.is_active !== undefined ? u.is_active : u.status !== 'Suspended') ? 'Active' : 'Suspended'
       })).filter((u) => u.roleId !== 'delivery');
     }
+    if (!Array.isArray(state.categories) || state.categories.length === 0) {
+      state.categories = def.categories;
+    } else {
+      state.categories = state.categories
+        .map((c, idx) =>
+          typeof c === 'string'
+            ? { id: idx + 1, code: 'CAT-' + String(idx + 1).padStart(3, '0'), name: c, description: '' }
+            : { id: c.id || idx + 1, code: c.code || 'CAT-' + String(idx + 1).padStart(3, '0'), name: String(c.name || '').trim(), description: c.description || '' }
+        )
+        .filter((c) => c.name);
+    }
+    const knownCatNames = new Set(state.categories.map((c) => c.name));
+    (state.products || []).forEach((p) => {
+      if (p && p.category && !knownCatNames.has(p.category)) {
+        knownCatNames.add(p.category);
+        state.categories.push({
+          id: state.categories.length + 1,
+          code: 'CAT-' + String(state.categories.length + 1).padStart(3, '0'),
+          name: p.category,
+          description: ''
+        });
+      }
+    });
     if (!Array.isArray(state.customRoles)) state.customRoles = def.customRoles;
     if (!Array.isArray(state.auditLogs)) state.auditLogs = def.auditLogs;
     if (!Array.isArray(state.systemErrors)) state.systemErrors = def.systemErrors;
@@ -1118,6 +1148,79 @@
       pushToApi('/products', 'POST', productData);
     }
     return { ok: true };
+  }
+
+  async function addCategory(name, description) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canEditStock) {
+      return { ok: false, error: `สิทธิ์ ${role.label} ไม่มีสิทธิ์เพิ่มหมวดหมู่สินค้า (เฉพาะ Admin และ Store)` };
+    }
+    const cleanName = String(name || '').trim();
+    const cleanDesc = String(description || '').trim();
+    if (!cleanName) {
+      return { ok: false, error: 'กรุณาระบุชื่อหมวดหมู่สินค้า' };
+    }
+    if ((state.categories || []).some((c) => c.name.toLowerCase() === cleanName.toLowerCase())) {
+      return { ok: false, error: `หมวดหมู่ "${cleanName}" มีอยู่ในระบบแล้ว` };
+    }
+
+    if (API_BASE) {
+      const apiRes = await apiRequest('/categories', 'POST', { name: cleanName, description: cleanDesc });
+      if (apiRes) {
+        if (!apiRes.ok) {
+          return { ok: false, error: apiRes.error || 'ไม่สามารถเพิ่มหมวดหมู่สินค้าได้' };
+        }
+        await syncFromServer();
+        return { ok: true, category: apiRes.data && apiRes.data.category ? apiRes.data.category : { name: cleanName } };
+      }
+    }
+
+    const nextNum = (state.categories || []).length + 1;
+    const created = {
+      id: nextNum,
+      code: 'CAT-' + String(nextNum).padStart(3, '0'),
+      name: cleanName,
+      description: cleanDesc
+    };
+    state.categories.push(created);
+    appendAudit(state, 'ADD_CATEGORY', 'Stock', `เพิ่มหมวดหมู่สินค้าใหม่ "${cleanName}"`, 'success');
+    saveState(state);
+    return { ok: true, category: created };
+  }
+
+  async function deleteCategory(categoryIdOrName) {
+    const state = loadState();
+    const role = state.currentUser || ROLES.admin;
+    if (!role.canEditStock) {
+      return { ok: false, error: `สิทธิ์ ${role.label} ไม่มีสิทธิ์ลบหมวดหมู่สินค้า (เฉพาะ Admin และ Store)` };
+    }
+    const target = (state.categories || []).find(
+      (c) => String(c.id) === String(categoryIdOrName) || c.name === categoryIdOrName
+    );
+    if (!target) {
+      return { ok: false, error: 'ไม่พบหมวดหมู่สินค้า' };
+    }
+    const linked = (state.products || []).filter((p) => p.category === target.name);
+    if (linked.length > 0) {
+      return { ok: false, error: `ไม่สามารถลบหมวดหมู่ "${target.name}" ได้ เนื่องจากยังมีสินค้าอยู่ ${linked.length} รายการ` };
+    }
+
+    if (API_BASE && target.id) {
+      const apiRes = await apiRequest(`/categories/${encodeURIComponent(target.id)}`, 'DELETE', null);
+      if (apiRes) {
+        if (!apiRes.ok) {
+          return { ok: false, error: apiRes.error || 'ไม่สามารถลบหมวดหมู่สินค้าได้' };
+        }
+        await syncFromServer();
+        return { ok: true, category: target };
+      }
+    }
+
+    state.categories = (state.categories || []).filter((c) => c.name !== target.name);
+    appendAudit(state, 'DELETE_CATEGORY', 'Stock', `ลบหมวดหมู่สินค้า "${target.name}"`, 'warning');
+    saveState(state);
+    return { ok: true, category: target };
   }
 
   function saveCustomer(customerData) {
@@ -1502,6 +1605,8 @@
     createBill,
     adjustStock,
     saveProduct,
+    addCategory,
+    deleteCategory,
     saveCustomer,
     saveUser,
     toggleUserStatus,
